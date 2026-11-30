@@ -102,6 +102,9 @@ body.m2d .bar,body.m2d .side,body.m2d .legend,body.m2d .help,body.m2d .card,body
   .tour h4{font-size:20px} .tour p{font-size:14.5px}
   .help{left:calc(var(--sw) + (100% - var(--sw)) / 2)}
 }
+.entrar{position:fixed;z-index:8;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);font:700 20px var(--body);border:0;border-radius:999px;padding:16px 30px;background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer}
+.entrar:hover{filter:brightness(1.08)} .entrar:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (min-width:761px){.entrar{left:calc(var(--sw) + (100% - var(--sw)) / 2)}}
 </style>
 
 <div id="stage"></div>
@@ -119,6 +122,7 @@ body.m2d .bar,body.m2d .side,body.m2d .legend,body.m2d .help,body.m2d .card,body
   <span><i class="pt" style="background:#16A36B"></i><i class="pt" style="background:#8E44D6;margin-left:-4px"></i>Caja NAP 1:8 (color de su etapa)</span><span><i class="pt" style="background:#2F7FF0;border-radius:50%;transform:none"></i>Cierre 1:8</span>
   <span><i style="background:#F2C14E;height:2px"></i>Barrio (zona aproximada)</span></div>
 <div id="fade"></div>
+<button type="button" class="entrar" id="entrar" hidden>Ver la red en Urabá <span aria-hidden="true">→</span></button>
 <div class="modos" role="group" aria-label="Modo de visualización">
   <button type="button" data-m="3d" aria-pressed="true">Vista 3D</button>
   <button type="button" data-m="2d" aria-pressed="false">Mapa 2D</button>
@@ -186,14 +190,15 @@ function label(text, size = 64, color = '#17231F', bg = 'rgba(255,255,255,.92)')
 function label2(title, sub, dot = '#ff5a36', o = {}) {
   const S = o.size || 60, s2 = Math.round(S * 0.62), pad = 22, c = document.createElement('canvas'), g = c.getContext('2d');
   g.font = `700 ${S}px Barlow, Arial, sans-serif`; const w1 = g.measureText(title).width; g.font = `500 ${s2}px Barlow, Arial, sans-serif`; const w2 = sub ? g.measureText(sub).width : 0;
-  const dw = S * 0.55; c.width = Math.ceil(Math.max(w1, w2) + pad * 2 + dw + 14); c.height = Math.ceil(S + (sub ? s2 * 1.25 : 0) + pad * 1.4);
-  g.fillStyle = o.bg || 'rgba(14,22,28,.9)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, c.width, c.height, 16) : g.rect(0, 0, c.width, c.height); g.fill();
+  const dw = S * 0.55, LW = Math.ceil(Math.max(w1, w2) + pad * 2 + dw + 14), LH = Math.ceil(S + (sub ? s2 * 1.25 : 0) + pad * 1.4);
+  const K = 2; c.width = LW * K; c.height = LH * K; g.scale(K, K);           // lienzo al doble de resolución: texto nítido en pantallas de alta densidad
+  g.fillStyle = o.bg || 'rgba(14,22,28,.9)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, LW, LH, 16) : g.rect(0, 0, LW, LH); g.fill();
   g.fillStyle = dot; g.beginPath(); g.arc(pad + dw / 2, pad * 0.7 + S * 0.52, dw / 2, 0, 7); g.fill();
   g.fillStyle = o.color || '#ffffff'; g.textBaseline = 'top'; g.font = `700 ${S}px Barlow, Arial, sans-serif`; g.fillText(title, pad + dw + 14, pad * 0.7);
   if (sub) { g.fillStyle = o.sub || '#c8d6dc'; g.font = `500 ${s2}px Barlow, Arial, sans-serif`; g.fillText(sub, pad + dw + 14, pad * 0.7 + S * 1.08); }
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, sizeAttenuation: o.att !== undefined ? o.att : false }));
-  sp.userData.aspect = c.width / c.height; sp.renderOrder = 20; return sp; }
+  sp.userData.aspect = LW / LH; sp.renderOrder = 20; return sp; }
 function sprite(text, x, y, z, h, parent, opts = {}) { const s = label(text, opts.size || 64, opts.color, opts.bg); s.scale.set(h * s.userData.aspect, h, 1); s.position.set(x, y, z); parent.add(s); return s; }
 const leds = [];
 function led(parent, x, y, z, color = 0x35e06a, blink = true) {
@@ -303,7 +308,7 @@ function buildGlobe(W) {
   gPin(7.82, -76.64, 0xff5a36, 'Urabá, Antioquia', 'Fase 1 Carepa · Fase 2 Apartadó');
 }
 let gFly = null;
-function globeHome(instant) { const v = ll2v(12, -60, RT * 3.1); if (instant) { gCam.position.copy(v); gCtl.target.set(0, 0, 0); gCtl.update(); } else gFlyTo(12, -60, RT * 2.1, 1800); }
+function globeHome(instant) { const v = ll2v(URABA.lat, URABA.lon, RT * 3.1); if (instant) { gCam.position.copy(v); gCtl.target.set(0, 0, 0); gCtl.update(); } else gFlyTo(URABA.lat, URABA.lon, RT * 2.1, 1800); }
 function gFlyTo(lat, lon, alt, dur, done) {
   const p0 = gCam.position.clone(); const r0 = p0.length(); const d0 = p0.clone().normalize(); const d1 = ll2v(lat, lon, 1).normalize(); const r1 = RT + alt;
   gFly = { t0: performance.now(), dur: RM ? 1 : dur, d0, d1, r0, r1, done };
@@ -975,11 +980,11 @@ function crumbs() { const c = $('crumbs'); const t = curTown(); const h = camera
   c.querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'mundo') toWorld(); else if (k === 'region') toRegion(); else if (k === 'town') toTown(mode === 'nodo' ? 'carepa' : curTown().d.codigo); }); }
 
 // ------------------------------- modos -------------------------------
-function showMode(m) { mode = m; $('card').hidden = true; gCtl.enabled = m === 'mundo'; controls.enabled = m !== 'mundo';
+function showMode(m) { mode = m; $('card').hidden = true; $('entrar').hidden = m !== 'mundo'; gCtl.enabled = m === 'mundo'; controls.enabled = m !== 'mundo';
   nodo.visible = m === 'nodo'; red.visible = m === 'red'; sun.castShadow = m === 'nodo';
   scene.background.set(m === 'nodo' ? '#A9C6D8' : '#9fc0d6'); scene.fog = m === 'red' ? new THREE.Fog('#9fc0d6', 4000, 30000) : null;
   controls.panSpeed = 1; controls.mouseButtons = m === 'red' ? { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE } : { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }; controls.touches = m === 'red' ? { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; controls.rotateSpeed = m === 'red' ? 0.9 : 0.8; controls.zoomSpeed = m === 'red' ? 1.8 : 1.1; controls.dampingFactor = m === 'red' ? 0.18 : 0.1;
-  renderer.setPixelRatio(Math.min(m === 'red' ? 1.25 : 2, devicePixelRatio || 1)); resize();
+  renderer.setPixelRatio(Math.min(2, Math.max(1, devicePixelRatio || 1))); resize();
   controls.minDistance = m === 'nodo' ? 0.15 : 3; controls.maxDistance = m === 'nodo' ? 60 : 90000; controls.screenSpacePanning = m !== 'red';
   if (m === 'nodo') { camera.near = 0.05; camera.far = 3000; camera.updateProjectionMatrix(); }
   $('legend').hidden = m !== 'red'; panel(); crumbs(); }
@@ -989,7 +994,7 @@ function toRegion(fromGlobe) {
     if (fromGlobe) { goView([c[0], 70000, c[1] + 4000], [c[0], 0, c[1]], true); setTimeout(() => goView([c[0] - 9000, 17000, c[1] + 21000], [c[0], 0, c[1] - 800], false, 2600), 60); }
     else goView([c[0] - 9000, 17000, c[1] + 21000], [c[0], 0, c[1] - 800]); };
   if (mode === 'mundo') fade(go); else go(); }
-function intro() { gCtl.enabled = false; gFlyTo(URABA.lat, URABA.lon, 2600, 2600, () => gFlyTo(URABA.lat, URABA.lon, 160, 1500, () => toRegion(true))); $('side').querySelector('#go')?.setAttribute('disabled', ''); }
+function intro() { $('entrar').hidden = true; gCtl.enabled = false; gFlyTo(URABA.lat, URABA.lon, 2600, 2600, () => gFlyTo(URABA.lat, URABA.lon, 160, 1500, () => toRegion(true))); $('side').querySelector('#go')?.setAttribute('disabled', ''); }
 function townView(code) { const t = TOWNS[code]; if (!t) return null; const [cx, cz] = t.d.centro; const w = Math.max(t.d.bb[2] - t.d.bb[0], t.d.bb[3] - t.d.bb[1]);
   const off = 0; return [[cx - w * 0.3 - off, w * 0.5, cz + w * 0.66], [cx - off, 0, cz - w * 0.04]]; }
 function toTown(code) { const go = () => { if (mode !== 'red') showMode('red'); const v = townView(code); if (v) goView(v[0], v[1]); };
@@ -1016,7 +1021,7 @@ function panel(force) {
   const key = mode === 'red' ? (h > 3500 ? 'region' : 'town:' + (t && t.d.codigo)) : mode; if (key === lastPanel && !force) return; lastPanel = key;
   if (mode === 'mundo') { s.innerHTML = `<div><p class="lbl">Proyecto</p><h2>Internet prepago por fibra óptica hasta el hogar</h2><p class="txt">Red GPON para los estratos 1, 2 y 3 de Urabá, Antioquia. Arranca en Carepa y crece hacia Apartadó por la fibra troncal ya tendida.</p></div>
       <ol class="etapas"><li><i style="background:#ff5a36"></i><div><b>Fase 1 · Carepa</b><span>Ciudad inicial: lanzamiento con 500 clientes y luego todo el casco urbano</span></div></li><li><i style="background:#37d0b8"></i><div><b>Fase 2 · Apartadó</b><span>Expansión por 15,2 km de troncal Carepa–Apartadó</span></div></li></ol>
-      <button class="cta" id="go">Ir a Urabá, Colombia</button><p class="hint">Arrastre el globo para girarlo.</p>`; $('go').onclick = intro; return; }
+      <button class="cta" id="go">Ir a Urabá, Colombia</button><p class="hint">Arrastre el globo para girarlo. El globo queda quieto hasta que usted lo mueva.</p>`; $('go').onclick = intro; return; }
   if (mode === 'nodo') { const T = typeof NODO_TOUR !== 'undefined' ? NODO_TOUR : [];
     s.innerHTML = `<div><p class="lbl">${NODO_INFO.id}</p><h2>${NODO_INFO.nombre}</h2><p class="txt">${NODO_INFO.barrio ? 'Barrio ' + NODO_INFO.barrio + ' · ' : ''}${NODO_INFO.dir}</p></div>
       <div id="tour" class="tour"><div class="row"><span class="n"></span><span><button id="t-prev" aria-label="Paso anterior">‹</button><button id="t-next" aria-label="Paso siguiente">›</button></span></div><h4></h4><p></p></div>
@@ -1092,7 +1097,7 @@ function resize() { const w = stage.clientWidth || innerWidth, h = stage.clientH
 addEventListener('resize', resize); resize(); if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
 let lastUi = 0; const PULSE = [];
 function loop(t) { requestAnimationFrame(loop); if (pausa3d) return;
-  if (mode === 'mundo') { gStep(t); if (!gFly) { gCtl.update(); if (!RM && gCtl.enabled) globe.rotation.y += 0.0006; }
+  if (mode === 'mundo') { gStep(t); if (!gFly) gCtl.update();
     gMarks.rotation.y = globe.rotation.y; { const v = ll2v(URABA.lat, URABA.lon).applyAxisAngle(new THREE.Vector3(0, 1, 0), globe.rotation.y).normalize(); const face = v.dot(gCam.position.clone().normalize()) > 0.15; gMarks.visible = face; } gMarks.traverse(o => { if (o.userData.pulse) { const k = 1 + 0.25 * Math.sin(t / 300); o.scale.set(k, k, k); } });
     renderer.render(gScene, gCam); return; }
   if (tween) { const k = Math.min(1, (t - tween.t0) / tween.dur); const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
@@ -1109,7 +1114,7 @@ function loop(t) { requestAnimationFrame(loop); if (pausa3d) return;
         T.g.visible = near; if (T.d.trazado) T.d.trazado.visible = !near || hgt > 4000; if (!near) continue; T.capas.casas.visible = VIS.casas && hgt < 6000; const cerca = hgt < 320; if (T.cerca !== cerca) { T.cerca = cerca; T.capas.fases.forEach(g => g.children.forEach(o => { if (o.userData.real) o.visible = VIS.real && cerca; })); }
         T.capas.barrios.children.forEach(o => { if (o.isSprite) o.visible = hgt > 60; });
         for (const s of T.capas.etiquetas.children) { if (s.userData.far) s.visible = hgt > 450; else if (s.userData.lod) s.visible = camera.position.distanceTo(s.position) < s.userData.lod; else if (s.userData.nodoSign) s.visible = hgt <= 450; } }
-      panel(); crumbs(); }
+      declutter(); panel(); crumbs(); }
     for (const o of PULSE) if (o.visible) { const k = 1 + 0.18 * Math.sin(t / 320); o.scale.set(k, k, k); } }
   controls.update(); renderer.render(scene, camera); }
 
@@ -1146,5 +1151,23 @@ document.querySelectorAll('.modos button').forEach(b => b.onclick = () => { cons
 addEventListener('message', e => { const m = e.data || {}; if (m.vista2d) vista2d = m.vista2d;
   if (m.ir3d === 'nodo') { modo2d(false); toNodo('puerta'); } });
 if (location.hash === '#mapa2d') modo2d(true, 'carepa');
+
+// ---- etiquetas sin encimarse: se muestran por prioridad y se ocultan las que tapan a otra más importante ----
+function prioDe(s, hl) { if (townPins.includes(s)) return 100; if (s.userData.prio) return s.userData.prio;
+  if (s.userData.regLabel) return s.center.x < 0 ? 90 : 60; if (hl) return hl.hmax >= 26000 && hl.hmax < 100000 ? 70 : hl.hmax >= 100000 ? 45 : hl.hmin === 500 ? 10 : 15; return 30; }
+function declutter() { const W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight, P = camera.projectionMatrix.elements; const v = new THREE.Vector3(); const L = [];
+  const hlOf = new Map(HLAB.map(h => [h.o, h]));
+  for (const o of DC_HID) o.visible = true; DC_HID.length = 0;   // las que ninguna regla vuelve a encender
+  const visto = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const add = (s, prio) => { if (!s.isSprite || !s.visible || !visto(s)) return; s.getWorldPosition(v); v.project(camera); if (v.z > 1 || Math.abs(v.x) > 1.3 || Math.abs(v.y) > 1.3) return;
+    let k = 1; if (s.material.sizeAttenuation) k = 1 / Math.max(1e-3, camera.position.distanceTo(s.getWorldPosition(new THREE.Vector3())));
+    const w = s.scale.x * P[0] * W / 2 * k, h = s.scale.y * P[5] * H / 2 * k; const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+    L.push({ s, prio, x0: x - s.center.x * w, x1: x + (1 - s.center.x) * w, y0: y - (1 - s.center.y) * h, y1: y + s.center.y * h }); };
+  region.traverse(o => { if (o.isSprite) add(o, prioDe(o, hlOf.get(o))); });
+  for (const k in TOWNS) { const T = TOWNS[k]; if (!T.g.visible) continue; T.capas.barrios.children.forEach(o => add(o, 30)); T.capas.etiquetas.children.forEach(o => add(o, 85)); }
+  L.sort((a, b) => b.prio - a.prio); const ok = [];
+  for (const e of L) { const m = 3; if (ok.some(q => e.x0 < q.x1 + m && e.x1 > q.x0 - m && e.y0 < q.y1 + m && e.y1 > q.y0 - m)) { e.s.visible = false; if (!(e.s.userData.regLabel || hlOf.has(e.s) || e.prio === 30 || e.prio === 85)) DC_HID.push(e.s); } else ok.push(e); } }
+const DC_HID = [];
+$('entrar').onclick = intro;
 })();
 </script>
