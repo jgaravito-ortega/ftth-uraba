@@ -125,6 +125,7 @@ canvas.drag{cursor:grabbing}
         <label><input type="checkbox" id="l-barrio" checked><span>Barrios</span></label>
         <label><input type="checkbox" id="l-nombres" checked><span>Nomenclatura</span></label>
         <label><input type="checkbox" id="l-edif"><span>Edificaciones OSM</span></label>
+        <label><input type="checkbox" id="l-resp" checked><span>Respaldo del nodo</span></label>
       </div>
     </section>
     <section>
@@ -139,7 +140,10 @@ canvas.drag{cursor:grabbing}
       <div><span class="sw"><svg width="26" height="14"><circle cx="13" cy="7" r="5.5" fill="var(--feeder)" stroke="var(--paper)" stroke-width="2"/></svg></span>Cierre con splitter 1:8 (1 puerto PON)</div>
       <div><span class="sw"><svg width="26" height="14"><rect x="8" y="2" width="10" height="10" fill="var(--paper)" stroke="var(--feeder)" stroke-width="2"/></svg></span>Mufa de derivación del feeder</div>
       <div><span class="sw"><svg width="34" height="18"><path d="M8 2 L15 9 L8 16 L1 9Z" fill="var(--f1)" stroke="var(--ink)" stroke-width="1.6"/><path d="M25 2 L32 9 L25 16 L18 9Z" fill="var(--f2)" stroke="var(--ink)" stroke-width="1.6"/></svg></span><b>Caja NAP</b>&nbsp;(8 puertos, 1:8) · color de su fase</div>
-      <div><span class="sw"><svg width="26" height="12"><circle cx="9" cy="6" r="3" fill="var(--ink)"/><circle cx="19" cy="6" r="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.3"/></svg></span>Poste de retención y de suspensión</div>
+      <div><span class="sw"><svg width="26" height="12"><circle cx="9" cy="6" r="3" fill="var(--ink)"/><circle cx="19" cy="6" r="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.3"/></svg></span>Poste existente del operador de red (retención / suspensión)</div>
+      <div><span class="sw"><svg width="26" height="12"><circle cx="9" cy="6" r="3.4" fill="#E8A33A" stroke="var(--ink)" stroke-width="1"/><circle cx="19" cy="6" r="3.4" fill="#D62D2D" stroke="var(--paper)" stroke-width="1"/></svg></span>Poste por verificar en campo · poste nuevo a instalar</div>
+      <div><span class="sw"><svg width="26" height="10"><line x1="0" y1="3" x2="26" y2="3" stroke="#2F7FF0" stroke-width="3"/><line x1="0" y1="8" x2="26" y2="8" stroke="#8A3FBF" stroke-width="3" stroke-dasharray="5 3"/></svg></span>Acometidas de internet del nodo: carrier principal y de respaldo</div>
+      <div><span class="sw"><svg width="26" height="10"><line x1="0" y1="5" x2="26" y2="5" stroke="#E0402A" stroke-width="2.5" stroke-dasharray="2 4"/></svg></span>Radioenlace de respaldo (18 GHz)</div>
       <div><span class="sw"><svg width="26" height="12"><rect x="3" y="2" width="8" height="8" fill="var(--f1)"/><rect x="15" y="2" width="8" height="8" fill="none" stroke="var(--muted)"/></svg></span>Predio con cliente proyectado y predio pasado</div>
       <div><span class="sw"><svg width="26" height="12"><path d="M3 9 L13 2 L23 9" fill="none" stroke="var(--warn)" stroke-width="2"/></svg></span>Cruce de vía principal o puente</div>
     </section>
@@ -179,7 +183,7 @@ const on = { F1: true, F2: true, FR: true, F3A: true, F3B: true };
 const PH = {
   F1: { n: 'Etapa 1A · Lanzamiento Carepa', d: 'Obra meses 0–3 · meta 500 clientes al mes 12', v: '--f1', t: 'carepa' },
   F2: { n: 'Etapa 1B · Carepa completa', d: 'Obra meses 10–18 · toda la cabecera', v: '--f2', t: 'carepa' },
-  FR: { n: 'Etapa 2A · Carepa rural', d: 'Obra meses 19–24 · El Silencio, Zungo Embarcadero y Piedras Blancas', v: '--fr', t: 'rural' },
+  FR: { n: 'Etapa 2A · Carepa rural', d: 'Obra meses 19–24 · El Reposo, Casaverde, Zungo, El Silencio, Piedras Blancas y otros caseríos', v: '--fr', t: 'rural' },
   F3A: { n: 'Etapa 2B · Entrada a Apartadó', d: 'Obra meses 27–33 · troncal y Nodo Fundadores', v: '--f3a', t: 'apartado' },
   F3B: { n: 'Etapa 2C · Apartadó completo', d: 'Obra meses 41–55 · resto del casco urbano', v: '--f3b', t: 'apartado' }
 };
@@ -211,7 +215,7 @@ function prep(key){
     out.zonas=[]; for (const t of ['carepa','apartado']) for (const s of R[t].tramos_fase) out.zonas.push({f:s.f,g:projArr(s.g)});
     if(R.rural){ out.rur=R.rural.secciones.map(s=>({g:projArr(s.g),cab:s.cab})); out.rnap=R.rural.naps.map(n=>({x:PX(n.p[0]),y:PY(n.p[1])}));
       out.rfr=R.rural.frentes.map(f=>({n:f.n,hp:f.hp,km:f.km,x:PX(f.p[0]),y:PY(f.p[1])})); }
-    prepVias(out);
+    prepResp(out); prepVias(out);
   } else {
     const D=R[key]; setProj(D.bbox);
     out.map=D.mapa.map(m=>{ const g=projArr(m.g); let lab=null;
@@ -223,19 +227,28 @@ function prep(key){
     out.cierres=D.cierres.map(c=>Object.assign({},c,{kind:'cierre',x:PX(c.p[0]),y:PY(c.p[1])}));
     out.naps=D.naps.map((n,i)=>Object.assign({},n,{kind:'nap',i,x:PX(n.p[0]),y:PY(n.p[1])}));
     out.mufas=D.mufas.map(m=>Object.assign({},m,{kind:'mufa',x:PX(m.p[0]),y:PY(m.p[1])}));
-    out.postes=D.postes.map(p=>({kind:'poste',id:p[4],t:p[2],f:p[3],x:PX(p[0]),y:PY(p[1])}));
+    out.postes=D.postes.map(p=>({kind:'poste',id:p[4],t:p[2],f:p[3],e:p[5]||'E',x:PX(p[0]),y:PY(p[1])}));
     out.cruces=D.cruces.map(c=>({kind:'cruce',f:c.f,via:c.via,x:PX(c.p[0]),y:PY(c.p[1])})).concat(D.puentes.map(c=>({kind:'puente',f:c.f,via:c.via,x:PX(c.p[0]),y:PY(c.p[1])})));
     out.barrios=(D.barrios||[]).map(b=>({n:b.n,x:PX(b.p[0]),y:PY(b.p[1]),r:b.r.length?projArr(b.r):null}));
     out.nodo={kind:'nodo',nm:D.nodo.nombre||D.nodo.id,barrio:D.nodo.barrio||'',id:D.nodo.id,dir:D.nodo.dir,x:PX(D.nodo.p[0]),y:PY(D.nodo.p[1]),h:projArr(D.nodo.huella.flat())};
     const P=PR[key], n=P.lon.length; out.pr={n,x:new Float32Array(n),y:new Float32Array(n),nap:P.nap,cli:P.cli,drop:P.drop,rx:P.rx};
     for(let i=0;i<n;i++){out.pr.x[i]=PX(P.lon[i]);out.pr.y[i]=PY(P.lat[i]);}
     out.cierreById=Object.fromEntries(out.cierres.map(c=>[c.id,c]));
-    prepVias(out);
+    if(key!=='apartado') prepResp(out); prepVias(out);
   }
   out.proj=[lat0,lon0,kx];
   return cache[key]=out;
 }
 let V=null;
+function prepResp(out){ const r=R.respaldo; if(!r) return; out.resp={p:projArr(r.principal.g),r:projArr(r.respaldo.g),mw:[PX(r.radio.a[0]),PY(r.radio.a[1]),PX(r.radio.b[0]),PY(r.radio.b[1])]}; }
+function drawResp(P){ if(!P.resp||!chk('l-resp')) return; const r=R.respaldo; ctx.save();
+  ctx.strokeStyle='#E0402A'; ctx.lineWidth=2.5; ctx.setLineDash([2,6]); ctx.beginPath(); ctx.moveTo(...pt(P.resp.mw[0],P.resp.mw[1])); ctx.lineTo(...pt(P.resp.mw[2],P.resp.mw[3])); ctx.stroke();
+  ctx.setLineDash([]); ctx.strokeStyle='#2F7FF0'; ctx.lineWidth=4.5; poly(P.resp.p); ctx.stroke();
+  ctx.setLineDash([9,5]); ctx.strokeStyle='#8A3FBF'; ctx.lineWidth=4.5; poly(P.resp.r); ctx.stroke(); ctx.restore();
+  const e1=P.resp.p.length-2, e2=P.resp.r.length-2;
+  label(pt(P.resp.p[e1],P.resp.p[e1+1])[0]+10,pt(P.resp.p[e1],P.resp.p[e1+1])[1]+4,`${r.principal.n} · ${fmt(r.principal.largo_m)} m`,'#1F5FD1',true);
+  label(pt(P.resp.r[e2],P.resp.r[e2+1])[0]+10,pt(P.resp.r[e2],P.resp.r[e2+1])[1]+4,`${r.respaldo.n} · ${fmt(r.respaldo.largo_m)} m`,'#6A2E99',true);
+  const mx=(P.resp.mw[0]*0.82+P.resp.mw[2]*0.18), my=(P.resp.mw[1]*0.82+P.resp.mw[3]*0.18); label(pt(mx,my)[0]+8,pt(mx,my)[1],`${r.radio.n} · ${(r.radio.largo_m/1000).toFixed(1).replace('.',',')} km`,'#B5341F',true); }
 function prepVias(out){ if(!V) return; out.vias={}; for(const k in V.clases) out.vias[k]=V.clases[k].map(projArr);
   out.vnom=V.nombres.map(e=>({n:e.n,x:PX(e.g[0]),y:PY(e.g[1])})); out.lug=V.lugares.map(l=>({n:l.n,t:l.t,x:PX(l.g[0]),y:PY(l.g[1])}));
   out.cob=V.cobertura.map(c=>({n:c.n,f:c.f[c.f.length-1],g:projArr(c.g)})); }
@@ -347,7 +360,7 @@ function render(){
     const mid=(P.bb.length/4|0)*2; label(pt(P.bb[mid],P.bb[mid+1])[0]+14,pt(P.bb[mid],P.bb[mid+1])[1],`Backbone ADSS 48 hilos · ${(R.backbone.largo_m/1000).toFixed(1)} km · enlace 10 Gbps · ${R.backbone.postes} postes`,C['--node']);
     if(P.rur&&on.FR){ ctx.strokeStyle=fc('FR'); ctx.lineWidth=3.2; for(const r of P.rur){ poly(r.g); ctx.stroke(); }
       const rn=Math.max(3,Math.min(6,z*60)); for(const n of P.rnap){ if(!vis(n.x,n.y)) continue; const [x,y]=pt(n.x,n.y); ctx.beginPath(); ctx.moveTo(x,y-rn);ctx.lineTo(x+rn,y);ctx.lineTo(x,y+rn);ctx.lineTo(x-rn,y);ctx.closePath(); ctx.fillStyle=fc('FR'); ctx.fill(); ctx.lineWidth=1.2; ctx.strokeStyle=C['--ink']; ctx.stroke(); } }
-    drawCob(P); drawLug(P,true);
+    drawCob(P); drawLug(P,true); drawResp(P);
     if(P.rfr&&on.FR) for(const f of P.rfr){ if(!vis(f.x,f.y,0)) continue; const [x,y]=pt(f.x,f.y); label(x+10,y+22,`${f.n.toUpperCase()} · 2A rural · ${fmt(f.hp)} hogares`,fc('FR'),true); }
     for(const n of P.nodos){ nodeIcon(...pt(n.x,n.y)); label(pt(n.x,n.y)[0]+16,pt(n.x,n.y)[1]-12,n.n.toUpperCase()+' · '+n.nm,C['--ink'],true); }
     scaleBar(); return;
@@ -376,7 +389,9 @@ function render(){
   if(hl){ ctx.strokeStyle=C['--node']; ctx.lineWidth=5; ctx.globalAlpha=.9; ctx.beginPath(); ctx.moveTo(...pt(hl[0].x,hl[0].y)); for(const p of hl.slice(1)) ctx.lineTo(...pt(p.x,p.y)); ctx.setLineDash([2,7]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; }
   // postes
   if(chk('l-poste') && z>=.9){ const r=Math.max(1.8,Math.min(4,2.6*z)); for(const p of P.postes){ if(!on[p.f]||!vis(p.x,p.y)) continue; ctx.beginPath(); ctx.arc(...pt(p.x,p.y),r,0,7);
-    if(p.t==='R'){ctx.fillStyle=C['--ink'];ctx.fill();} else {ctx.fillStyle=C['--paper'];ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C['--ink'];ctx.stroke();} } }
+    if(p.e==='N'){ctx.fillStyle='#D62D2D';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C['--paper'];ctx.stroke();}
+    else if(p.e==='V'){ctx.fillStyle='#E8A33A';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C['--ink'];ctx.stroke();}
+    else if(p.t==='R'){ctx.fillStyle=C['--ink'];ctx.fill();} else {ctx.fillStyle=C['--paper'];ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C['--ink'];ctx.stroke();} } }
   // cruces
   if(z>=.6) for(const c of P.cruces){ if(!on[c.f]) continue; const X=pt(c.x,c.y)[0],Y=pt(c.x,c.y)[1]; ctx.strokeStyle=C['--warn']; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(X-8,Y+5); ctx.lineTo(X,Y-5); ctx.lineTo(X+8,Y+5); ctx.stroke(); }
   if(chk('l-cierre')){
@@ -386,6 +401,7 @@ function render(){
   // cajas NAP: rombo del color de su fase, siempre encima de todo y visible a cualquier escala
   if(chk('l-nap')){ const r=Math.max(7,Math.min(12,12*z)); for(const n of P.naps){ if(!on[n.f]||!vis(n.x,n.y)) continue; const x=pt(n.x,n.y)[0],y=pt(n.x,n.y)[1];
     ctx.beginPath(); ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath(); ctx.lineWidth=4; ctx.strokeStyle=C['--ink']; ctx.stroke(); ctx.fillStyle=fc(n.f); ctx.fill(); ctx.lineWidth=1.6; ctx.strokeStyle=C['--paper']; ctx.stroke(); } }
+  drawResp(P);
   // huella del nodo
   ctx.fillStyle=C['--node']; ctx.globalAlpha=.85; poly(P.nodo.h); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1;
   for(const o of [hover,sel]) if(o&&o.x!==undefined){ ctx.beginPath(); ctx.arc(...pt(o.x,o.y),12,0,7); ctx.lineWidth=2.5; ctx.strokeStyle=C['--node']; ctx.stroke(); }
@@ -451,8 +467,9 @@ function showCard(o){
     h+=`<h3>${o.id}</h3><span class="tag" style="--c:var(--feeder)">Mufa de derivación del feeder</span>`;
     dl=`<dt>Ubicación</dt><dd>${o.dir||'—'}</dd><dt>Cables que se unen</dt><dd>${o.g}</dd><dt>Tipo</dt><dd>Domo 48–96 fusiones, IP68</dd>`; }
   else if(o.kind==='poste'){
-    h+=`<h3>${o.id}</h3><span class="tag" style="--c:${col}">Poste ${o.t==='R'?'de retención':'de suspensión'}</span>`;
-    dl=`<dt>Herraje</dt><dd>${o.t==='R'?'Retención preformada + collarín':'Suspensión tipo J + cinta bandit'}</dd><dt>Etapa</dt><dd>${PH[o.f].n}</dd><dt>Vano máximo</dt><dd>${o.f==='FR'?'70 m (media tensión rural)':'40 m'}</dd><dt>Permiso</dt><dd>Compartición con el operador de red</dd>`; }
+    const EST={E:'Existente del operador de red: se alquila (hay casas con energía al lado)',V:'Existente probable: verificar en campo y con el inventario de EPM',N:'Nuevo: instalar poste de concreto de 8 m'};
+    h+=`<h3>${o.id}</h3><span class="tag" style="--c:${o.e==='N'?'#D62D2D':o.e==='V'?'#C27A0E':col}">Poste ${o.t==='R'?'de retención':'de suspensión'} · ${o.e==='N'?'nuevo':o.e==='V'?'por verificar':'existente'}</span>`;
+    dl=`<dt>Estado</dt><dd style="text-align:left;font-family:var(--body)">${EST[o.e]}</dd><dt>Herraje</dt><dd>${o.t==='R'?'Retención preformada + collarín':'Suspensión tipo J + cinta bandit'}</dd><dt>Etapa</dt><dd>${PH[o.f].n}</dd><dt>Vano máximo</dt><dd>${o.f==='FR'?'70 m (media tensión rural)':'40 m'}</dd><dt>Permiso</dt><dd>Compartición con el operador de red</dd>`; }
   else if(o.kind==='predio'){ const n=P.naps[o.nap];
     h+=`<h3>${o.cli?'Cliente proyectado':'Predio pasado'}</h3><span class="tag" style="--c:${col}">${n.id} · ${PH[n.f].n}</span>`;
     dl=`<dt>Caja NAP</dt><dd>${n.id}</dd><dt>Ubicación de la caja</dt><dd>${n.dir||'—'}</dd><dt>Acometida drop</dt><dd>${o.drop} m G.657A2</dd><dt>Fibra total</dt><dd>${fmt(n.L+o.drop)} m</dd><dt>Rx estimada en la ONU</dt><dd class="${o.rx>=-24?'okc':'wc'}">${o.rx.toFixed(1)} dBm</dd>`; }
@@ -461,7 +478,7 @@ function showCard(o){
     dl=o.kind==='puente'?`<dt>Solución</dt><dd>Ducto adosado al puente</dd><dt>Permiso</dt><dd>Municipio o entidad de la vía</dd>`:`<dt>Solución</dt><dd>Cruce aéreo con poste de mayor altura</dd><dt>Gálibo</dt><dd>Según norma del operador</dd>`; }
   else if(o.kind==='nodo'){
     h+=`<h3>${o.nm}</h3><span class="tag" style="--c:var(--node)">${o.id} · nodo principal</span>`;
-    dl=`<dt>Barrio</dt><dd>${o.barrio||'—'}</dd><dt>Ubicación</dt><dd>${o.dir}</dd><dt>Cuarto</dt><dd>4,0 × 3,5 m, rack 42U</dd><dt>Energía</dt><dd>48 V DC + LiFePO4</dd></dl><p style="margin:10px 0 0"><a href="#" onclick="parent.postMessage({ir3d:'nodo'},'*');return false">Recorrer el nodo en 3D →</a></p><dl>`; }
+    dl=`<dt>Barrio</dt><dd>${o.barrio||'—'}</dd><dt>Ubicación</dt><dd>${o.dir}</dd><dt>Cuarto</dt><dd>4,0 × 3,5 m, rack 42U</dd><dt>Energía</dt><dd>48 V DC + LiFePO4</dd>${R.respaldo&&o.id==='CAR-NODO'?`<dt>Internet</dt><dd>2 carriers por rutas distintas + radio 18 GHz</dd><dt>Conmutación</dt><dd>BGP + BFD, menos de 1 s</dd>`:''}</dl><p style="margin:10px 0 0"><a href="#" onclick="parent.postMessage({ir3d:'nodo'},'*');return false">Recorrer el nodo en 3D →</a></p><dl>`; }
   card.innerHTML=h+'<dl>'+dl+'</dl>'; card.hidden=false; card.querySelector('.x').onclick=()=>showCard(null); draw();
 }
 function pick(px,py){
@@ -482,7 +499,7 @@ function renderPhases(){
     const el=document.createElement('label'); el.className='phase'; el.style.setProperty('--c',`var(${PH[f].v})`);
     el.innerHTML=`<input type="checkbox" id="ph-${f}" ${on[f]?'checked':''}><div class="pt"><i></i>${PH[f].n}</div><div class="pd">${PH[f].d}</div>
       <div class="kv"><div><b>${fmt(q.hogares_pasados)}</b><span>Hogares</span></div><div><b>${q.naps}</b><span>NAP</span></div><div><b>${q.puertos_pon}</b><span>PON</span></div>
-      <div><b>${(q.ruta_total_m/1000).toFixed(1)} km</b><span>Ruta</span></div><div><b>${q.postes_aprox}</b><span>Postes</span></div><div><b>${q.peor_rx_dbm}</b><span>Rx peor</span></div>
+      <div><b>${(q.ruta_total_m/1000).toFixed(1)} km</b><span>Ruta</span></div><div><b>${q.postes_aprox}</b><span>Postes (${q.postes_nuevos??0} nuevos)</span></div><div><b>${q.peor_rx_dbm}</b><span>Rx peor</span></div>
       <div><b>${fmt(q.clientes_proyectados)}</b><span>Clientes</span></div><div><b>${q.mufas_derivacion}</b><span>Mufas</span></div><div><b>${q.drop_prom_m} m</b><span>Drop prom.</span></div></div>`;
     el.querySelector('input').onchange=e=>{on[f]=e.target.checked; draw();}; box.appendChild(el); }
   renderChecks(list);
@@ -497,8 +514,14 @@ function renderChecks(list){
   add(mx('dist_max_m')<=20000,'Distancia OLT → NAP (máx. 20 km)',fmt(mx('dist_max_m'))+' m');
   add(true,'Ocupación proyectada de puertos',Math.round(sm('clientes_proyectados')/sm('puertos_cliente')*100)+' %');
   add(sm('cruces_via')+sm('puentes')===0,'Cruces de vía y puentes que piden permiso',sm('cruces_via')+sm('puentes'));
+  const Vd=R.validacion; if(Vd){ const cc=Vd.cobertura['casco urbano de Carepa (tejido denso)'], cm=Vd.cobertura['municipio de Carepa completo'];
+    if(view!=='apartado') add(cc.pct>=95,'Cobertura del casco de Carepa (construcciones reales)',String(cc.pct).replace('.',',')+' %');
+    if(view==='rural'||isReg()) add(true,'Cobertura del municipio de Carepa (resto: fincas dispersas)',String(cm.pct).replace('.',',')+' %');
+    add(Vd.puertos.carepa<=Vd.puertos.carepa_capacidad*0.9,'Puertos PON del nodo de Carepa',Vd.puertos.carepa+' de '+Vd.puertos.carepa_capacidad);
+    if(R.respaldo) add(true,'Respaldo: 2 carriers por rutas distintas + radioenlace',R.respaldo.separacion_min_m+' m aparte');
+    add(Vd.pruebas.every(p=>p.ok),'Validación completa de la red',Vd.resumen.replace(' pruebas aprobadas','')); }
   $('checks').innerHTML=rows.join('');
-  $('note').textContent = view==='rural' ? 'Etapa 2A: fibra desde el mismo nodo de Carepa por las vías a El Silencio (7,5 km), Zungo Embarcadero (16,5 km, pavimentada) y Piedras Blancas (13,3 km). Hogares tomados de las huellas de construcciones a menos de 120 m de la vía. Los PON rurales usan óptica clase C++ (+6 dBm) y postes de media tensión cada 70 m.' : view==='carepa' ? (R.carepa.nomenclatura?.fuente||'') + ' Los nombres en cursiva son estimados.' : view==='apartado' ? 'Nombres de calles tomados de OpenStreetMap. Los hogares se estimaron por frente de calle y se validan con la preventa.' : 'Backbone por la vía Carepa–Apartadó, sobre la postería de media tensión.';
+  $('note').textContent = view==='rural' ? `Etapa 2A: ${R.rural.frentes.length} caseríos con fibra desde el mismo nodo de Carepa, por las vías. Hogares tomados de las construcciones reales a menos de 120 m de una vía; un caserío entra si la fibra nueva por hogar es razonable (El Silencio, Zungo Embarcadero y Piedras Blancas se cubren completos). Óptica C++ y postes de media tensión cada 70 m.` : view==='carepa' ? (R.carepa.nomenclatura?.fuente||'') + ' Los nombres en cursiva son estimados.' : view==='apartado' ? 'Nombres de calles tomados de OpenStreetMap. Los hogares se estimaron por frente de calle y se validan con la preventa.' : 'Backbone por la vía Carepa–Apartadó, sobre la postería de media tensión.';
 }
 function setView(v){
   view=v; sel=null; hover=null; $('card').hidden=true;

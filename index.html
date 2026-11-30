@@ -980,10 +980,19 @@ function buildRural(d) {
   const pts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(d.naps.flatMap(n => [n.p[0], 6, n.p[1]]), 3)),
     new THREE.PointsMaterial({ size: 12, sizeAttenuation: false, map: ICONO.nap(RURAL_COL), transparent: true, alphaTest: 0.35, depthWrite: false }));
   pts.renderOrder = 8; g.add(pts); HLAB.push({ o: pts, hmin: 0, hmax: 70000 });
-  for (const f of d.frentes) {
+  for (const f of d.frentes) { if (f.hp < 100) continue;
     const s = label2(f.n, `Etapa 2A rural · ${fmt(f.hp)} hogares · ${String(f.km).replace('.', ',')} km de fibra`, RURAL_COL, { size: 48 });
     s.scale.set(0.032 * s.userData.aspect, 0.032, 1); s.center.set(0.5, -0.35); s.position.set(f.p[0], 60, f.p[1]);
     s.userData.info = { kind: 'frente', o: f }; s.userData.regLabel = 1; pickables.push(s); g.add(s);
+  }
+  // respaldo del nodo: dos acometidas de fibra por rutas distintas y radioenlace
+  const R2 = d.respaldo; if (R2) {
+    const a = []; segsOf(R2.principal, 4, a); g.add(fatLines(a, '#2F7FF0', 4.2, { order: 9 }));
+    const b = []; segsOf(R2.respaldo, 4, b); const lb = fatLines(b, '#B27BFF', 4.2, { order: 9 }); lb.material.dashed = true; lb.material.dashSize = 30; lb.material.gapSize = 16; lb.material.defines.USE_DASH = ''; lb.material.needsUpdate = true; g.add(lb);
+    const r = R2.radio; const mw = fatLines([r[0], 60, r[1], r[2], 60, r[3]], '#FF6B4A', 2.6, { order: 9 }); mw.material.dashed = true; mw.material.dashSize = 60; mw.material.gapSize = 60; mw.material.defines.USE_DASH = ''; mw.material.needsUpdate = true; g.add(mw);
+    const s = label2('Respaldo del nodo', `2 carriers por rutas distintas (${R2.largos[0]} y ${R2.largos[1]} m) + radioenlace de ${(R2.largos[2] / 1000).toFixed(1).replace('.', ',')} km`, '#B27BFF', { size: 40 });
+    s.scale.set(0.024 * s.userData.aspect, 0.024, 1); s.center.set(0, 0.5); s.position.set((r[0] * 0.7 + r[2] * 0.3) + 300, 80, (r[1] * 0.7 + r[3] * 0.3));
+    s.userData.info = { kind: 'respaldo', o: R2 }; pickables.push(s); g.add(s); HLAB.push({ o: s, hmin: 1500, hmax: 60000 });
   }
 }
 function frenteCard(f) {
@@ -991,6 +1000,7 @@ function frenteCard(f) {
     <dt>Hogares pasados</dt><dd>${fmt(f.hp)}</dd><dt>Cajas NAP</dt><dd>${f.naps}</dd><dt>Clientes proyectados</dt><dd>${fmt(f.cl)}</dd><dt>Rx peor caso</dt><dd>${f.rx.toFixed(1)} dBm</dd></dl>
     <p>Sale del mismo nodo de Carepa (sin nodo nuevo). Los puertos PON rurales usan óptica clase C++ y la fibra va por los postes de media tensión.</p>`;
 }
+function respaldoCard(r) { return `<h3>Respaldo del nodo de Carepa</h3><span class="k">Si se corta la fibra principal</span><dl><dt>Carrier principal</dt><dd>${r.largos[0]} m · 10 Gbps</dd><dt>Carrier de respaldo</dt><dd>${r.largos[1]} m · 2 Gbps</dd><dt>Separación de rutas</dt><dd>${r.info.separacion_min_m} m</dd><dt>Radioenlace 18 GHz</dt><dd>${(r.largos[2] / 1000).toFixed(1)} km · 1 Gbps</dd></dl><p>${r.info.conmutacion}</p>`; }
 function verRural() {
   if (!RURAL) return; let x = 0, z = 0; for (const f of RURAL.frentes) { x += f.p[0]; z += f.p[1]; } x /= RURAL.frentes.length; z /= RURAL.frentes.length;
   goView([x, 21000, z + 15000], [x, 0, z]);
@@ -1115,12 +1125,13 @@ function showInfo(hit) {
   if (o.userData.kind === 'roseta') { const i = o.userData.ros[hit.instanceId][3]; const p = d.predios[i]; const nap = d.naps[p[4]];
     card(`<h3>Roseta óptica del cliente</h3><span class="k">${nap.id} · ${nap.dir}</span><dl><dt>Drop</dt><dd>${p[5]} m</dd><dt>Rx en la ONU</dt><dd>${p[6].toFixed(1)} dBm</dd><dt>Conector</dt><dd>SC/APC rápido</dd></dl>`); return; }
   if (o.userData.kind === 'poste') { const p = o.userData.list[hit.instanceId];
-    card(`<h3>${p[4]}</h3><span class="k">Poste ${p[2] === 'R' ? 'de retención' : 'de suspensión'}</span><dl><dt>Tipo</dt><dd>Concreto de 12 m del operador eléctrico</dd><dt>Herraje FTTH</dt><dd>${p[2] === 'R' ? 'Retención preformada' : 'Suspensión tipo J'}</dd><dt>Altura de los cables</dt><dd>feeder 7,7 m · distribución 7,35 m</dd><dt>Norma</dt><dd>andén norte/oriente</dd></dl>`); return; }
+    card(`<h3>${p[4]}</h3><span class="k">Poste ${p[2] === 'R' ? 'de retención' : 'de suspensión'}</span><dl><dt>Tipo</dt><dd>${p[5] === 'N' ? 'Concreto de 8 m, propio' : 'Concreto del operador eléctrico'}</dd><dt>Herraje FTTH</dt><dd>${p[2] === 'R' ? 'Retención preformada' : 'Suspensión tipo J'}</dd><dt>Altura de los cables</dt><dd>feeder 7,7 m · distribución 7,35 m</dd><dt>Norma</dt><dd>andén norte/oriente</dd><dt>Estado</dt><dd>${p[5] === 'N' ? 'Nuevo: instalar' : p[5] === 'V' ? 'Existente: verificar en campo' : 'Existente del operador de red'}</dd></dl>`); return; }
   if (o.userData.kind === 'napico') { const [n] = o.userData.list[hit.instanceId]; card(napCard(n, d)); return; }
   if (o.userData.kind === 'cierreico') { card(cierreCard(o.userData.list[hit.instanceId])); return; }
   if (!inf) { $('card').hidden = true; return; }
   if (inf.kind === 'ciudad') { toTown(inf.code); return; }
   if (inf.kind === 'frente') { card(frenteCard(inf.o)); return; }
+  if (inf.kind === 'respaldo') { card(respaldoCard(inf.o)); return; }
   if (inf.kind === 'nap') { card(napCard(inf.o, d)); return; }
   if (inf.kind === 'cierre') { card(cierreCard(inf.o)); return; }
   if (inf.kind === 'mufa') { card(`<h3>${inf.o.id}</h3><span class="k">Mufa de derivación del feeder</span><dl><dt>Ubicación</dt><dd>${inf.o.dir}</dd><dt>Tipo</dt><dd>Domo IP68, 48–96 fusiones</dd></dl>`); return; }
