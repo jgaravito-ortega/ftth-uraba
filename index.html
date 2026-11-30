@@ -119,7 +119,7 @@ body.m2d .bar,body.m2d .side,body.m2d .legend,body.m2d .help,body.m2d .card,body
 <div class="card" id="card" hidden></div>
 <div class="help" id="help">Arrastre para mover el mapa · rueda para acercar · clic derecho (o Ctrl + arrastre) para girar · clic en un elemento para ver su ficha</div>
 <div class="legend" id="legend" hidden><b>Norma de la red</b>
-  <span><i style="background:#E5484D"></i>Troncal Carepa–Apartadó</span><span><i style="background:#2F7FF0"></i>Feeder (alimentador)</span>
+  <span><i style="background:#E5484D"></i>Troncal Carepa–Apartadó</span><span><i style="background:#D8F55A"></i>Fibra rural (etapa 2A)</span><span><i style="background:#2F7FF0"></i>Feeder (alimentador)</span>
   <span><i style="background:#16A36B"></i>Distribución</span><span><i style="background:#F5A524;height:2px"></i>Acometida al cliente</span>
   <span><i class="pt" style="background:#16A36B"></i><i class="pt" style="background:#8E44D6;margin-left:-4px"></i>Caja NAP 1:8 (color de su etapa)</span><span><i class="pt" style="background:#2F7FF0;border-radius:50%;transform:none"></i>Cierre 1:8</span>
   <span><i style="background:#F2C14E;height:2px"></i>Barrio (zona aproximada)</span></div>
@@ -773,7 +773,7 @@ function buildVias(V) {
     const s = label2(l.n, sub[l.t] || '', big ? '#ffffff' : '#cfd8dc', { size: big ? 42 : 32, bg: 'rgba(14,22,28,.55)' }); const k = big ? 0.026 : 0.02; s.scale.set(k * s.userData.aspect, k, 1); s.position.set(l.p[0], 80, l.p[1]); region.add(s);
     HLAB.push({ o: s, hmin: big ? 1500 : 1200, hmax: big ? 120000 : 14000 }); }
   // marcos de la zona donde va nuestra red (por etapa)
-  const colCob = { 'carepa:F1': '#16A36B', 'carepa:F2': '#8E44D6', 'apartado:F3B': '#E8890C' };
+  const colCob = { 'carepa:F1': '#16A36B', 'carepa:F2': '#8E44D6', 'apartado:F3B': '#E8890C', 'rural:FR': '#D8F55A' };
   for (const c of V.cobertura || []) { const r = c.r; const p = []; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; p.push(r[i], 1.5, r[i + 1], r[j], 1.5, r[j + 1]); }
     const col = colCob[c.t + ':' + c.f[c.f.length - 1]] || '#E5484D'; const l = fatLines(p, col, 3.2, { op: 0.95 }); l.material.dashed = true; l.material.dashSize = 40; l.material.gapSize = 22; l.material.defines.USE_DASH = ''; l.material.needsUpdate = true; region.add(l);
     const bot = c.f.length === 1; let top = 0; for (let i = 1; i < r.length; i += 2) if (bot ? r[i] > r[top + 1] : r[i] < r[top + 1]) top = i - 1;
@@ -963,6 +963,39 @@ function applyVis() { for (const k in TOWNS) { const c = TOWNS[k].capas;
 function linearize(root) { root.traverse(o => { const ms = Array.isArray(o.material) ? o.material : [o.material];
   for (const m of ms) if (m && m.color && !m.userData.lin && !m.isLineMaterial && !o.isSprite) { m.color.convertSRGBToLinear(); m.userData.lin = 1; } }); }
 
+// ===== 45_rural.js =====
+// =====================================================================
+//   ETAPA 2A · CAREPA RURAL: fibra por las vías a El Silencio, Zungo Embarcadero y Piedras Blancas
+//   Se ve en la vista regional: ruta de fibra, cajas NAP y el nombre de cada poblado (clic = detalle)
+// =====================================================================
+const RURAL_COL = '#D8F55A';
+let RURAL = null;
+function buildRural(d) {
+  if (!d) return; RURAL = d;
+  const g = new THREE.Group(); g.name = 'rural'; region.add(g);
+  const p = []; for (const s of d.feeder) segsOf(s.g, 2, p);
+  const l = fatLines(p, RURAL_COL, 3.6, { order: 7 }); g.add(l);
+  const q = []; for (const s of d.dist) segsOf(s, 2, q);
+  if (q.length) g.add(fatLines(q, RURAL_COL, 1.8, { order: 7, op: 0.9 }));
+  const pts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(d.naps.flatMap(n => [n.p[0], 6, n.p[1]]), 3)),
+    new THREE.PointsMaterial({ size: 12, sizeAttenuation: false, map: ICONO.nap(RURAL_COL), transparent: true, alphaTest: 0.35, depthWrite: false }));
+  pts.renderOrder = 8; g.add(pts); HLAB.push({ o: pts, hmin: 0, hmax: 70000 });
+  for (const f of d.frentes) {
+    const s = label2(f.n, `Etapa 2A rural · ${fmt(f.hp)} hogares · ${String(f.km).replace('.', ',')} km de fibra`, RURAL_COL, { size: 48 });
+    s.scale.set(0.032 * s.userData.aspect, 0.032, 1); s.center.set(0.5, -0.35); s.position.set(f.p[0], 60, f.p[1]);
+    s.userData.info = { kind: 'frente', o: f }; s.userData.regLabel = 1; pickables.push(s); g.add(s);
+  }
+}
+function frenteCard(f) {
+  return `<h3>${f.n}</h3><span class="k">Etapa 2A · Carepa rural · obra meses 19 a 24</span><dl><dt>Acceso</dt><dd>${f.via}</dd><dt>Fibra desde el nodo de Carepa</dt><dd>${String(f.km).replace('.', ',')} km</dd>
+    <dt>Hogares pasados</dt><dd>${fmt(f.hp)}</dd><dt>Cajas NAP</dt><dd>${f.naps}</dd><dt>Clientes proyectados</dt><dd>${fmt(f.cl)}</dd><dt>Rx peor caso</dt><dd>${f.rx.toFixed(1)} dBm</dd></dl>
+    <p>Sale del mismo nodo de Carepa (sin nodo nuevo). Los puertos PON rurales usan óptica clase C++ y la fibra va por los postes de media tensión.</p>`;
+}
+function verRural() {
+  if (!RURAL) return; let x = 0, z = 0; for (const f of RURAL.frentes) { x += f.p[0]; z += f.p[1]; } x /= RURAL.frentes.length; z /= RURAL.frentes.length;
+  goView([x, 21000, z + 15000], [x, 0, z]);
+}
+
 // ===== 90_app.js =====
 // =====================================================================
 //            NAVEGACIÓN: mundo → región → ciudad → nodo
@@ -1018,12 +1051,12 @@ function walls(v) { for (const m of shell.techo) m.visible = v !== 'corte'; for 
 let lastPanel = '';
 function stat(v, s) { return `<div><b>${v}</b><span>${s}</span></div>`; }
 function phaseSum(d, upto) { let hp = 0, cl = 0, naps = 0, cie = 0, ruta = 0, post = 0; d.fases.forEach((f, i) => { if (i > upto) return; hp += f.hogares_pasados; cl += f.clientes_proyectados; naps += f.naps; cie += f.cierres; ruta += f.ruta_total_m; post += f.postes_aprox; }); return { hp, cl, naps, cie, ruta, post }; }
-const ETAPA = { carepa: { e: 'Fase 1 · ciudad inicial', sub: ['1A · Lanzamiento (hasta 500 clientes)', '1B · Carepa completa'] }, apartado: { e: 'Fase 2 · expansión', sub: ['2A · Primer anillo de Apartadó', '2B · Apartadó completo'] } };
+const ETAPA = { carepa: { e: 'Fase 1 · ciudad inicial', sub: ['1A · Lanzamiento (hasta 500 clientes)', '1B · Carepa completa'] }, apartado: { e: 'Fase 2 · expansión', sub: ['2B · Entrada a Apartadó', '2C · Apartadó completo'] } };
 function panel(force) {
   const s = $('side'); const h = camera.position.y; const t = curTown();
   const key = mode === 'red' ? (h > 3500 ? 'region' : 'town:' + (t && t.d.codigo)) : mode; if (key === lastPanel && !force) return; lastPanel = key;
-  if (mode === 'mundo') { s.innerHTML = `<div><p class="lbl">Proyecto</p><h2>Internet prepago por fibra óptica hasta el hogar</h2><p class="txt">Red GPON para los estratos 1, 2 y 3 de Urabá, Antioquia. Arranca en Carepa y crece hacia Apartadó por la fibra troncal ya tendida.</p></div>
-      <ol class="etapas"><li><i style="background:#ff5a36"></i><div><b>Fase 1 · Carepa</b><span>Ciudad inicial: lanzamiento con 500 clientes y luego todo el casco urbano</span></div></li><li><i style="background:#37d0b8"></i><div><b>Fase 2 · Apartadó</b><span>Expansión por 15,2 km de troncal Carepa–Apartadó</span></div></li></ol>
+  if (mode === 'mundo') { s.innerHTML = `<div><p class="lbl">Proyecto</p><h2>Internet prepago por fibra óptica hasta el hogar</h2><p class="txt">Red GPON para los estratos 1, 2 y 3 de Urabá, Antioquia. Arranca en Carepa, sigue por sus veredas y crece hacia Apartadó por la fibra troncal ya tendida.</p></div>
+      <ol class="etapas"><li><i style="background:#ff5a36"></i><div><b>Fase 1 · Carepa</b><span>Ciudad inicial: lanzamiento con 500 clientes y luego todo el casco urbano</span></div></li><li><i style="background:${RURAL_COL}"></i><div><b>Fase 2A · Carepa rural</b><span>El Silencio, Zungo Embarcadero y Piedras Blancas, desde el mismo nodo</span></div></li><li><i style="background:#37d0b8"></i><div><b>Fase 2B y 2C · Apartadó</b><span>Expansión por 15,2 km de troncal Carepa–Apartadó</span></div></li></ol>
       <button class="cta" id="go">Ir a Urabá, Colombia</button><p class="hint">Arrastre el globo para girarlo. El globo queda quieto hasta que usted lo mueva.</p>`; $('go').onclick = intro; return; }
   if (mode === 'nodo') { const T = typeof NODO_TOUR !== 'undefined' ? NODO_TOUR : [];
     s.innerHTML = `<div><p class="lbl">${NODO_INFO.id}</p><h2>${NODO_INFO.nombre}</h2><p class="txt">${NODO_INFO.barrio ? 'Barrio ' + NODO_INFO.barrio + ' · ' : ''}${NODO_INFO.dir}</p></div>
@@ -1037,11 +1070,12 @@ function panel(force) {
     if (T.length) { $('t-prev').onclick = () => tourGo(tourI - 1); $('t-next').onclick = () => tourGo(tourI + 1); s.querySelectorAll('#steps button').forEach(b => b.onclick = () => tourGo(+b.dataset.i)); tourGo(tourI, true); }
     else $('tour').hidden = true; return; }
   if (key === 'region') { const C = TOWNS.carepa?.d, A = TOWNS.apartado?.d; const c1 = C ? phaseSum(C, 9) : null, a1 = A ? phaseSum(A, 9) : null;
-    s.innerHTML = `<div><p class="lbl">Región de Urabá · Antioquia</p><h2>Dos ciudades, una red</h2><p class="txt">Seleccione una ciudad para bajar a sus calles. La fibra troncal ya une los dos nodos por la vía Troncal.</p></div>
+    s.innerHTML = `<div><p class="lbl">Región de Urabá · Antioquia</p><h2>Carepa, sus veredas y Apartadó</h2><p class="txt">Seleccione una ciudad para bajar a sus calles. La línea verde claro es la fibra rural de la etapa 2A; la roja, la troncal que une los dos nodos.</p></div>
       <button class="city" data-t="carepa"><i style="background:#ff5a36"></i><span><b>Carepa</b><em>${ETAPA.carepa.e}</em><small>${c1 ? fmt(c1.hp) + ' hogares pasados · ' + fmt(c1.naps) + ' cajas NAP' : 'cargando…'}</small></span></button>
+      <button class="city" data-t="rural"><i style="background:${RURAL_COL}"></i><span><b>Carepa rural</b><em>Fase 2 · etapa 2A</em><small>${RURAL ? fmt(RURAL.fase.hogares_pasados) + ' hogares pasados · ' + fmt(RURAL.fase.naps) + ' cajas NAP · ' + km(RURAL.fase.ruta_total_m) + ' km' : 'cargando…'}</small></span></button>
       <button class="city" data-t="apartado"><i style="background:#37d0b8"></i><span><b>Apartadó</b><em>${ETAPA.apartado.e}</em><small>${a1 ? fmt(a1.hp) + ' hogares pasados · ' + fmt(a1.naps) + ' cajas NAP' : 'cargando…'}</small></span></button>
       <div class="stats">${stat(TRONCAL ? km(TRONCAL.largo) + ' km' : '15,2 km', 'troncal ya tendida')}${stat('2', 'nodos GPON')}</div>`;
-    s.querySelectorAll('.city').forEach(b => b.onclick = () => toTown(b.dataset.t)); return; }
+    s.querySelectorAll('.city').forEach(b => b.onclick = () => b.dataset.t === 'rural' ? verRural() : toTown(b.dataset.t)); return; }
   // ciudad
   const d = t.d; const E = ETAPA[d.codigo]; const ps = phaseSum(d, Math.min(VIS.fase, d.fases.length - 1));
   s.innerHTML = `<div><p class="lbl">${E.e}</p><h2>${d.nombre}</h2><p class="txt">Nodo: <b>${(d.nodoInfo || {}).nombre || d.nodo.id}</b>${d.barrioNodo ? ' (barrio ' + d.barrioNodo + ')' : ''}</p></div>
@@ -1086,6 +1120,7 @@ function showInfo(hit) {
   if (o.userData.kind === 'cierreico') { card(cierreCard(o.userData.list[hit.instanceId])); return; }
   if (!inf) { $('card').hidden = true; return; }
   if (inf.kind === 'ciudad') { toTown(inf.code); return; }
+  if (inf.kind === 'frente') { card(frenteCard(inf.o)); return; }
   if (inf.kind === 'nap') { card(napCard(inf.o, d)); return; }
   if (inf.kind === 'cierre') { card(cierreCard(inf.o)); return; }
   if (inf.kind === 'mufa') { card(`<h3>${inf.o.id}</h3><span class="k">Mufa de derivación del feeder</span><dl><dt>Ubicación</dt><dd>${inf.o.dir}</dd><dt>Tipo</dt><dd>Domo IP68, 48–96 fusiones</dd></dl>`); return; }
@@ -1131,7 +1166,7 @@ let TRONCAL = null;
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
 buildNode(); linearize(nodo); showMode('mundo'); globeHome(true); $('load').hidden = true; requestAnimationFrame(loop);
 getJSON('mundo.json').then(buildGlobe).catch(() => buildGlobe(null));
-Promise.all([getJSON('region.json').catch(() => null), getJSON('troncal3d.json').catch(() => null), getJSON('vias_uraba.json').catch(() => null)]).then(([Rg, tr, V]) => { TRONCAL = tr; buildRegion(Rg, tr, V); linearize(region);
+Promise.all([getJSON('region.json').catch(() => null), getJSON('troncal3d.json').catch(() => null), getJSON('vias_uraba.json').catch(() => null), getJSON('rural3d.json').catch(() => null)]).then(([Rg, tr, V, ru]) => { TRONCAL = tr; buildRegion(Rg, tr, V); buildRural(ru); linearize(region);
   townPin('carepa', 0, 0, 'Carepa', 'Fase 1 · ciudad inicial', '#ff5a36');
   return Promise.all([getJSON('carepa3d.json'), getJSON('edificios_carepa.json').catch(() => null)]); }).then(([d, e]) => { d.edif = e && e.edificios; prepTown(d); buildTown(d); linearize(TOWNS.carepa.g); applyVis(); TOWNS.carepa.g.visible = false;
   if (typeof nodoActualizarNombre === 'function') nodoActualizarNombre(); if (mode === 'nodo') panel(true);
