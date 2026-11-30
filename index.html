@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>html,body{margin:0;padding:0}[hidden]{display:none!important}</style>
+<title>Red FTTH Urabá · del mundo al nodo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: visor 3D a pantalla completa; barra superior con las dos escenas, panel de vistas y capas, ficha flotante del elemento */
+:root{
+  --panel:#FBFCFA; --ink:#17231F; --muted:#56655F; --line:#D3DBD7; --chip:#E8EEEB; --accent:#0B7A6C; --accent-ink:#FFFFFF; --warn:#B86E12;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--panel:#131C20;--ink:#E3EBE8;--muted:#95A5A0;--line:#2A3A40;--chip:#1C2A30;--accent:#3CC4AE;--accent-ink:#0B1A17;--warn:#E9A548;color-scheme:dark}}
+:root[data-theme="dark"]{--panel:#131C20;--ink:#E3EBE8;--muted:#95A5A0;--line:#2A3A40;--chip:#1C2A30;--accent:#3CC4AE;--accent-ink:#0B1A17;--warn:#E9A548;color-scheme:dark}
+html,body{height:100%}
+body{background:#9DB8C9;color:var(--ink);font-family:var(--body);font-size:14px;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.bar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.bar > *{pointer-events:auto}
+.brand{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.brand h1{font:700 20px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.seg button{font:600 14px var(--body);border:0;border-radius:7px;padding:8px 14px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.side{position:fixed;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 86px);width:260px;max-height:calc(100% - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:14px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.lbl{font:600 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.views button{font:600 12.5px var(--body);border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:7px;padding:7px 6px;cursor:pointer;text-align:left}
+.views button:hover{border-color:var(--accent)}
+.opts{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+select{font:13px var(--body);padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--ink);width:100%}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stats div{background:var(--chip);border-radius:6px;padding:6px 8px}
+.stats b{display:block;font:600 15px var(--mono);font-variant-numeric:tabular-nums}
+.stats span{font-size:11px;color:var(--muted)}
+.card{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 86px);width:min(330px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.card h3{margin:0 18px 2px 0;font:700 20px var(--display);letter-spacing:.02em}
+.card .k{display:inline-block;font:600 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}
+.card dt{color:var(--muted)} .card dd{margin:0;text-align:right;font:500 12.5px var(--mono)}
+.card p{margin:8px 0 0;font-size:13px;line-height:1.45}
+.card .x{position:absolute;right:8px;top:6px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
+.card .go{margin-top:10px;font:600 13px var(--body);border:0;border-radius:7px;padding:8px 12px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.help{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:12.5px;color:var(--muted);white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+[hidden]{display:none!important}
+.load{position:fixed;inset:0;display:grid;place-items:center;font:600 15px var(--body);color:#17231F}
+.attr{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-size:11px;color:#1d2a26;background:rgba(255,255,255,.7);padding:2px 6px;border-radius:4px}
+@media (max-width:760px){.side{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 52px);max-height:38%;width:calc(100% - 24px)}.help{display:none}.card{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}.brand p{display:none}}
+.side h2{font:700 24px/1.05 var(--display);margin:2px 0 6px;letter-spacing:.01em}
+.side .txt{margin:0;font-size:13px;line-height:1.45;color:var(--ink)}
+.side .hint{margin:0;font-size:12px;color:var(--muted)} .side .hint a{color:var(--accent)}
+.etapas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.etapas li{display:flex;gap:10px;align-items:flex-start;background:var(--chip);border-radius:8px;padding:8px 10px}
+.etapas i,.city i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px}
+.etapas b{display:block;font-size:13.5px} .etapas span{font-size:12px;color:var(--muted)}
+.cta{font:700 15px var(--body);border:0;border-radius:9px;padding:12px 14px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.cta[disabled]{opacity:.6;cursor:progress}
+.city{display:flex;gap:10px;text-align:left;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:9px;padding:10px 12px;cursor:pointer;font:inherit}
+.city:hover{border-color:var(--accent)} .city b{display:block;font:700 18px var(--display)} .city em{display:block;font-style:normal;font-size:12px;color:var(--accent);font-weight:600} .city small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.views button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#steps{grid-template-columns:1fr}
+.tour{background:var(--chip);border-radius:9px;padding:10px 12px}
+.tour .row{display:flex;justify-content:space-between;align-items:center}
+.tour .n{font:500 12px var(--mono);color:var(--muted)}
+.tour button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;width:34px;height:30px;font-size:18px;cursor:pointer;margin-left:4px}
+.tour h4{margin:6px 0 4px;font:700 17px var(--display)} .tour p{margin:0;font-size:13px;line-height:1.45}
+.crumbs{display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.crumbs button{font:600 13.5px var(--body);border:0;background:transparent;color:var(--muted);padding:7px 10px;border-radius:7px;cursor:pointer}
+.crumbs button:hover{color:var(--ink)} .crumbs button[aria-current]{background:var(--accent);color:var(--accent-ink)}
+.crumbs span{color:var(--muted)}
+.legend{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 38px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.15);display:grid;gap:5px}
+.legend b{font:600 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:8px} .legend i{display:inline-block;width:26px;height:4px;border-radius:2px} .legend i.pt{width:10px;height:10px;border-radius:2px;transform:rotate(45deg)}
+#fade{position:fixed;inset:0;background:#0b1520;opacity:0;pointer-events:none;transition:opacity .38s ease}
+#fade.on{opacity:1}
+@media (max-width:760px){.legend{display:none}}
+.napEt{display:flex;flex-direction:column;gap:5px;font-size:12.5px}.napEt span{display:flex;align-items:center;gap:7px}.napEt i{width:11px;height:11px;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.modos{position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.modos button,.modos a{font:600 13.5px var(--body);border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:7px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.modos button:hover,.modos a:hover{color:var(--ink)} .modos button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.modos button:focus-visible,.modos a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#map2d{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:30;background:#EEF1EF}
+body.m2d .bar,body.m2d .side,body.m2d .legend,body.m2d .help,body.m2d .card,body.m2d .attr{visibility:hidden}
+.card{top:calc(env(safe-area-inset-top,0px) + 70px)}
+@media (max-width:760px){.modos{top:auto;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 64px)}.modos button,.modos a{padding:7px 9px;font-size:12.5px}}
+@media (min-width:761px){
+  :root{--sw:350px}
+  #stage{left:var(--sw)}
+  .side{left:0;top:0;bottom:0;width:var(--sw);max-height:none;border-radius:0;border:0;border-right:1px solid var(--line);padding:84px 20px 24px;gap:18px;box-sizing:border-box;box-shadow:4px 0 18px rgba(0,0,0,.08)}
+  .bar{left:14px;z-index:6} .side{z-index:5} .brand{box-shadow:none;border-color:var(--line)}
+  .side h2{font-size:32px} .side .txt{font-size:15.5px} .side .hint{font-size:13.5px} .lbl{font-size:12.5px;margin-bottom:8px}
+  .stats{gap:8px} .stats div{padding:9px 11px} .stats b{font-size:19px} .stats span{font-size:12.5px}
+  .views{gap:8px} .views button{font-size:14.5px;padding:11px 10px}
+  .opts{font-size:15px;gap:10px} .opts input{width:17px;height:17px}
+  select{font-size:15px;padding:10px 10px}
+  .napEt{font-size:15px;gap:8px} .napEt i{width:13px;height:13px}
+  .etapas b{font-size:15px} .etapas span{font-size:13.5px} .cta{font-size:16px;padding:14px}
+  .tour h4{font-size:20px} .tour p{font-size:14.5px}
+  .help{left:calc(var(--sw) + (100% - var(--sw)) / 2)}
+}
+</style>
+
+<div id="stage"></div>
+<div class="load" id="load">Cargando el globo…</div>
+<div class="bar">
+  <div class="brand"><h1>FTTH Urabá</h1><p>Del mundo al nodo · red GPON prepago sobre las calles reales</p></div>
+  <nav class="crumbs" id="crumbs" aria-label="Ubicación"></nav>
+</div>
+<aside class="side" id="side"></aside>
+<div class="card" id="card" hidden></div>
+<div class="help" id="help">Arrastre para mover el mapa · rueda para acercar · clic derecho (o Ctrl + arrastre) para girar · clic en un elemento para ver su ficha</div>
+<div class="legend" id="legend" hidden><b>Norma de la red</b>
+  <span><i style="background:#E5484D"></i>Troncal Carepa–Apartadó</span><span><i style="background:#2F7FF0"></i>Feeder (alimentador)</span>
+  <span><i style="background:#16A36B"></i>Distribución</span><span><i style="background:#F5A524;height:2px"></i>Acometida al cliente</span>
+  <span><i class="pt" style="background:#16A36B"></i><i class="pt" style="background:#8E44D6;margin-left:-4px"></i>Caja NAP 1:8 (color de su etapa)</span><span><i class="pt" style="background:#2F7FF0;border-radius:50%;transform:none"></i>Cierre 1:8</span>
+  <span><i style="background:#F2C14E;height:2px"></i>Barrio (zona aproximada)</span></div>
+<div id="fade"></div>
+<div class="modos" role="group" aria-label="Modo de visualización">
+  <button type="button" data-m="3d" aria-pressed="true">Vista 3D</button>
+  <button type="button" data-m="2d" aria-pressed="false">Mapa 2D</button>
+  <a href="presentacion.html" target="_blank" rel="noopener">Presentación ↗</a>
+</div>
+<iframe id="map2d" title="Mapa 2D de la red" hidden></iframe>
+<div class="attr">Mapas © colaboradores de OpenStreetMap · Natural Earth</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineMaterial.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"></script>
+<script>
+
+// ===== 10_core.js =====
+// Datos del nodo (se completan con el barrio real al cargar los datos)
+const NODO_INFO = { id: 'CAR-NODO', nombre: 'Nodo Carepa', barrio: '', dir: 'Cra. 75 con Cl. 72' };
+(() => {
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#A9C6D8');
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 6000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI * 0.495;
+const hemi = new THREE.HemisphereLight(0xeaf4ff, 0x6b6450, 0.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3df, 1.0); sun.position.set(-18, 30, 14); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 90 }); sun.shadow.bias = -0.0005;
+scene.add(sun); scene.add(sun.target);
+
+// ---------- utilidades ----------
+const mats = {};
+function M(color, o = {}) { const k = color + JSON.stringify(o); if (mats[k]) return mats[k];
+  return mats[k] = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0.05 }, o)); }
+function tex(wpx, hpx, draw) { const c = document.createElement('canvas'); c.width = wpx; c.height = hpx; const g = c.getContext('2d'); draw(g, wpx, hpx);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
+const pickables = [];
+function box(parent, w, h, d, x, y, z, mat, info, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z);
+  if (shadow) { m.castShadow = true; m.receiveShadow = true; }
+  if (info) { m.userData.info = info; pickables.push(m); }
+  parent.add(m); return m; }
+function cyl(parent, rt, rb, h, x, y, z, mat, info, seg = 16) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  if (info) { m.userData.info = info; pickables.push(m); } parent.add(m); return m; }
+function tube(parent, pts, r, color, info) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'catmullrom', 0.2);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(12, pts.length * 10), r, 6, false), M(color, { roughness: 0.5 }));
+  m.castShadow = true; if (info) { m.userData.info = info; pickables.push(m); } parent.add(m); return m; }
+function label(text, size = 64, color = '#17231F', bg = 'rgba(255,255,255,.92)') {
+  const pad = 18; const c = document.createElement('canvas'); const g = c.getContext('2d'); g.font = `700 ${size}px Barlow, Arial, sans-serif`;
+  const w = Math.ceil(g.measureText(text).width) + pad * 2; c.width = w; c.height = size + pad * 1.6; g.font = `700 ${size}px Barlow, Arial, sans-serif`;
+  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(0, 0, c.width, c.height, 14) : g.rect(0, 0, c.width, c.height); g.fill();
+  g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, pad, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: true, transparent: true })); s.userData.aspect = c.width / c.height; return s; }
+// etiqueta de dos líneas (título + subtítulo) con punto de color, para marcadores de mapa
+function label2(title, sub, dot = '#ff5a36', o = {}) {
+  const S = o.size || 60, s2 = Math.round(S * 0.62), pad = 22, c = document.createElement('canvas'), g = c.getContext('2d');
+  g.font = `700 ${S}px Barlow, Arial, sans-serif`; const w1 = g.measureText(title).width; g.font = `500 ${s2}px Barlow, Arial, sans-serif`; const w2 = sub ? g.measureText(sub).width : 0;
+  const dw = S * 0.55; c.width = Math.ceil(Math.max(w1, w2) + pad * 2 + dw + 14); c.height = Math.ceil(S + (sub ? s2 * 1.25 : 0) + pad * 1.4);
+  g.fillStyle = o.bg || 'rgba(14,22,28,.9)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, c.width, c.height, 16) : g.rect(0, 0, c.width, c.height); g.fill();
+  g.fillStyle = dot; g.beginPath(); g.arc(pad + dw / 2, pad * 0.7 + S * 0.52, dw / 2, 0, 7); g.fill();
+  g.fillStyle = o.color || '#ffffff'; g.textBaseline = 'top'; g.font = `700 ${S}px Barlow, Arial, sans-serif`; g.fillText(title, pad + dw + 14, pad * 0.7);
+  if (sub) { g.fillStyle = o.sub || '#c8d6dc'; g.font = `500 ${s2}px Barlow, Arial, sans-serif`; g.fillText(sub, pad + dw + 14, pad * 0.7 + S * 1.08); }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, sizeAttenuation: o.att !== undefined ? o.att : false }));
+  sp.userData.aspect = c.width / c.height; sp.renderOrder = 20; return sp; }
+function sprite(text, x, y, z, h, parent, opts = {}) { const s = label(text, opts.size || 64, opts.color, opts.bg); s.scale.set(h * s.userData.aspect, h, 1); s.position.set(x, y, z); parent.add(s); return s; }
+const leds = [];
+function led(parent, x, y, z, color = 0x35e06a, blink = true) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.004, 0.004), new THREE.MeshBasicMaterial({ color })); m.position.set(x, y, z); parent.add(m);
+  if (blink) leds.push({ m, rate: 0.2 + Math.random() * 0.9, ph: Math.random() * 10 }); return m; }
+
+// ---------- caras frontales de los equipos (texturas dibujadas) ----------
+const U = 0.04445, PXM = 2000;
+function ears(g, w, h) { g.fillStyle = '#4a5157'; g.fillRect(0, 0, 34, h); g.fillRect(w - 34, 0, 34, h); g.fillStyle = '#1b1e21';
+  for (const x of [17, w - 17]) for (let y = h / 4; y < h; y += h / 2) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } }
+function txt(g, s, x, y, size, col = '#e6ece9', w = 700) { g.font = `${w} ${size}px Arial, sans-serif`; g.fillStyle = col; g.fillText(s, x, y); }
+const PAINT = {
+  odf(g, w, h, o) { g.fillStyle = '#3b4146'; g.fillRect(0, 0, w, h); ears(g, w, h); txt(g, o.code, 48, h / 2 + 8, 22);
+    const n = o.ports || 24; for (let i = 0; i < n; i++) { const x = 160 + i * ((w - 220) / n); g.fillStyle = i < (o.used || 0) ? '#1f9e4a' : '#2a8f45'; g.fillRect(x, h / 2 - 20, 22, 40);
+      g.fillStyle = '#0d0f10'; g.fillRect(x + 4, h / 2 - 14, 14, 11); g.fillRect(x + 4, h / 2 + 3, 14, 11); }
+  },
+  org(g, w, h) { g.fillStyle = '#16191b'; g.fillRect(0, 0, w, h); ears(g, w, h); g.fillStyle = '#0a0b0c'; for (let i = 0; i < 12; i++) g.fillRect(70 + i * 70, 10, 34, h - 20); },
+  sw(g, w, h) { g.fillStyle = '#20282f'; g.fillRect(0, 0, w, h); ears(g, w, h); txt(g, 'MikroTik', 48, 36, 20, '#9fb3c8'); txt(g, 'CRS326', 48, 62, 16, '#c9d6e2');
+    for (let i = 0; i < 24; i++) { const x = 180 + (i % 12) * 52, y = i < 12 ? 10 : 47; g.fillStyle = '#b9c2c9'; g.fillRect(x, y, 44, 30); g.fillStyle = '#25292c'; g.fillRect(x + 4, y + 6, 36, 18); }
+    for (let i = 0; i < 2; i++) { g.fillStyle = '#b9c2c9'; g.fillRect(820 + i * 64, 18, 56, 52); g.fillStyle = '#25292c'; g.fillRect(826 + i * 64, 28, 44, 32); } },
+  pp(g, w, h) { g.fillStyle = '#121416'; g.fillRect(0, 0, w, h); ears(g, w, h);
+    for (let i = 0; i < 24; i++) { const x = 90 + i * 33; g.fillStyle = '#050606'; g.fillRect(x, 28, 26, 30); g.fillStyle = '#b08d3a'; g.fillRect(x + 4, 31, 18, 3); txt(g, String(i + 1), x + 6, 24, 11, '#c9cfd3', 500); } },
+  bng(g, w, h) { g.fillStyle = '#20282f'; g.fillRect(0, 0, w, h); ears(g, w, h); txt(g, 'MikroTik', 48, 36, 18, '#9fb3c8'); txt(g, 'CCR2116', 48, 60, 16, '#c9d6e2');
+    g.fillStyle = '#1b2f4a'; g.fillRect(170, 22, 80, 44); txt(g, '64°C', 182, 52, 16, '#8fd1ff', 500);
+    for (let i = 0; i < 12; i++) { const x = 280 + (i % 6) * 46, y = i < 6 ? 10 : 48; g.fillStyle = '#0a0c0d'; g.fillRect(x, y, 38, 30); g.fillStyle = '#b08d3a'; g.fillRect(x + 6, y + 4, 26, 3); }
+    for (let i = 0; i < 4; i++) { const x = 590 + i * 58; g.fillStyle = '#b9c2c9'; g.fillRect(x, 24, 48, 40); g.fillStyle = '#25292c'; g.fillRect(x + 5, 32, 38, 24); } },
+  srv(g, w, h) { g.fillStyle = '#2b2d30'; g.fillRect(0, 0, w, h); ears(g, w, h);
+    for (let i = 0; i < 4; i++) { const x = 70 + i * 150; g.fillStyle = '#17181a'; g.fillRect(x, 12, 136, h - 24); g.fillStyle = '#5a5f66'; g.fillRect(x + 8, 20, 120, 10); }
+    txt(g, 'SRV-01', 700, 54, 22, '#d8dde2'); g.fillStyle = '#3d8bff'; g.beginPath(); g.arc(880, h / 2, 9, 0, 7); g.fill(); },
+  olt(g, w, h) { g.fillStyle = '#2f3438'; g.fillRect(0, 0, w, h); ears(g, w, h);
+    g.fillStyle = '#23272a'; g.fillRect(44, 8, 150, h - 16); txt(g, 'MPSC', 58, 40, 18, '#d6dbdf'); for (let i = 0; i < 2; i++) { g.fillStyle = '#b9c2c9'; g.fillRect(60 + i * 60, 70, 48, 34); g.fillStyle = '#25292c'; g.fillRect(65 + i * 60, 76, 38, 22); }
+    g.fillStyle = '#23272a'; g.fillRect(204, 8, 560, h - 16); txt(g, 'GPHF · 16 GPON C+', 218, 36, 18, '#d6dbdf');
+    for (let i = 0; i < 16; i++) { const x = 218 + (i % 8) * 66, y = i < 8 ? 52 : 112; g.fillStyle = '#b9c2c9'; g.fillRect(x, y, 54, 46); g.fillStyle = '#e6f0f5'; g.fillRect(x + 6, y + 8, 42, 30); g.fillStyle = '#2d6bd8'; g.fillRect(x + 14, y + 14, 26, 18); }
+    g.fillStyle = '#1b1e20'; g.fillRect(774, 8, 140, h - 16); for (let y = 18; y < h - 16; y += 10) { g.fillStyle = '#2c3135'; g.fillRect(784, y, 120, 5); }
+    txt(g, 'HUAWEI', 786, 44, 18, '#e8262d'); txt(g, 'MA5800-X2', 786, 70, 16, '#d6dbdf'); },
+  pdudc(g, w, h) { g.fillStyle = '#d9dde0'; g.fillRect(0, 0, w, h); ears(g, w, h); txt(g, 'PDU −48 V DC', 48, h / 2 + 7, 18, '#203040');
+    for (let i = 0; i < 10; i++) { const x = 250 + i * 60; g.fillStyle = '#ffffff'; g.fillRect(x, 10, 40, h - 20); g.fillStyle = i < 4 ? '#1a1a1a' : '#9aa3a8'; g.fillRect(x + 12, 18, 16, 26); } },
+  pduac(g, w, h) { g.fillStyle = '#16191b'; g.fillRect(0, 0, w, h); ears(g, w, h);
+    for (let i = 0; i < 8; i++) { const x = 110 + i * 100; g.fillStyle = '#0b0c0d'; g.fillRect(x, 14, 60, h - 28); g.fillStyle = '#333'; g.fillRect(x + 18, 26, 6, 18); g.fillRect(x + 36, 26, 6, 18); } },
+  ups(g, w, h) { g.fillStyle = '#25292d'; g.fillRect(0, 0, w, h); ears(g, w, h); g.fillStyle = '#0f1a12'; g.fillRect(90, 30, 220, 90);
+    txt(g, 'ONLINE', 104, 66, 26, '#5df08a', 600); txt(g, 'CARGA 22 %', 104, 104, 22, '#5df08a', 500);
+    for (let i = 0; i < 3; i++) { g.fillStyle = '#4b535a'; g.beginPath(); g.arc(360 + i * 50, 76, 14, 0, 7); g.fill(); } for (let y = 20; y < h - 20; y += 12) { g.fillStyle = '#1a1d20'; g.fillRect(520, y, 360, 5); }
+    txt(g, 'UPS 1 kVA', 700, h - 20, 18, '#cfd6dc'); },
+  rect(g, w, h) { g.fillStyle = '#c9ced2'; g.fillRect(0, 0, w, h); ears(g, w, h);
+    for (let i = 0; i < 3; i++) { const x = 50 + i * 200; g.fillStyle = '#e9ecee'; g.fillRect(x, 10, 186, h - 20); g.fillStyle = '#7d868c'; g.fillRect(x + 10, 22, 50, 10);
+      for (let y = 44; y < h - 24; y += 9) { g.fillStyle = '#a7afb4'; g.fillRect(x + 10, y, 166, 4); } g.fillStyle = '#2ecc71'; g.beginPath(); g.arc(x + 160, 27, 6, 0, 7); g.fill(); }
+    g.fillStyle = '#1e2a36'; g.fillRect(670, 20, 240, h - 40); txt(g, '53,5 V', 690, 70, 28, '#7fd3ff', 600); txt(g, '6,1 A · OK', 690, 112, 20, '#7fd3ff', 500); },
+  bat(g, w, h) { g.fillStyle = '#2a333b'; g.fillRect(0, 0, w, h); ears(g, w, h); g.fillStyle = '#41505c'; g.fillRect(60, 18, 90, h - 36); g.fillRect(w - 150, 18, 90, h - 36);
+    g.fillStyle = '#0e1a14'; g.fillRect(190, 40, 260, 120); txt(g, 'SOC 100 %', 210, 92, 34, '#5df08a', 600); txt(g, '53,2 V · 25 °C', 210, 138, 24, '#5df08a', 500);
+    txt(g, 'LiFePO4 48 V 100 Ah', 490, 90, 26, '#e6ece9'); g.fillStyle = '#c0392b'; g.fillRect(500, 130, 40, 40); g.fillStyle = '#111'; g.fillRect(560, 130, 40, 40);
+    g.fillStyle = '#e8e8e8'; g.fillRect(640, 120, 60, 60); g.fillStyle = '#c0392b'; g.fillRect(656, 130, 28, 34); },
+};
+
+
+// ===== 20_globo.js =====
+// =====================================================================
+//              GLOBO TERRÁQUEO → COLOMBIA → URABÁ (entrada)
+// =====================================================================
+const RT = 6371;                       // radio de la Tierra en km (unidades del globo)
+const gScene = new THREE.Scene();
+const gCam = new THREE.PerspectiveCamera(40, 1, 10, 200000);
+const gCtl = new THREE.OrbitControls(gCam, renderer.domElement);
+gCtl.enableDamping = true; gCtl.dampingFactor = 0.07; gCtl.enablePan = false; gCtl.minDistance = RT + 400; gCtl.maxDistance = RT * 5; gCtl.rotateSpeed = 0.45; gCtl.enabled = false;
+gScene.add(new THREE.AmbientLight(0xffffff, 0.32));
+const gSun = new THREE.DirectionalLight(0xffffff, 1.05); gSun.position.set(-30000, 12000, 26000); gScene.add(gSun);
+const URABA = { lat: 7.82, lon: -76.64 };
+function ll2v(lat, lon, r = RT) { const f = THREE.MathUtils.degToRad(lat), l = THREE.MathUtils.degToRad(lon);
+  return new THREE.Vector3(r * Math.cos(f) * Math.sin(l), r * Math.sin(f), r * Math.cos(f) * Math.cos(l)); }
+// estrellas
+{ const p = []; let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) { const v = new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize().multiplyScalar(90000 + r() * 40000); p.push(v.x, v.y, v.z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  gScene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.6, sizeAttenuation: false }))); }
+const globe = new THREE.Mesh(new THREE.SphereGeometry(RT, 128, 96), new THREE.MeshStandardMaterial({ color: '#21507d', roughness: 0.82, metalness: 0 }));
+gScene.add(globe);
+// halo atmosférico
+{ const m = new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'varying vec3 vN; void main(){ float i = pow(0.72 - dot(vN, vec3(0.0,0.0,1.0)), 3.0); gl_FragColor = vec4(0.35,0.62,1.0,1.0)*i*1.6; }' });
+  gScene.add(new THREE.Mesh(new THREE.SphereGeometry(RT * 1.06, 64, 48), m)); }
+// marcadores del proyecto
+const gMarks = new THREE.Group(); gScene.add(gMarks);
+function gPin(lat, lon, color, text, sub) {
+  const g = new THREE.Group(); const top = ll2v(lat, lon, RT + 1);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(9, 16, 12), new THREE.MeshBasicMaterial({ color })); dot.position.copy(top); g.add(dot);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(14, 19, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+  ring.position.copy(top); ring.lookAt(top.clone().multiplyScalar(2)); ring.userData.pulse = 1; g.add(ring);
+  const s = label2(text, sub, '#' + new THREE.Color(color).getHexString()); s.scale.set(0.06 * s.userData.aspect, 0.06, 1); s.center.set(0, 0.5); s.position.copy(ll2v(lat, lon, RT + 2)); g.add(s);
+  gMarks.add(g); return g; }
+function buildGlobe(W) {
+  const c = document.createElement('canvas'); c.width = 8192; c.height = 4096; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 4096); gr.addColorStop(0, '#163b63'); gr.addColorStop(0.5, '#1f5a8c'); gr.addColorStop(1, '#163b63'); x.fillStyle = gr; x.fillRect(0, 0, 8192, 4096);
+  const P = (lon, lat) => [(lon + 180) / 360 * 8192, (90 - lat) / 180 * 4096];
+  const ring = (r) => { x.beginPath(); for (let i = 0; i < r.length; i += 2) { const [a, b] = P(r[i], r[i + 1]); i ? x.lineTo(a, b) : x.moveTo(a, b); } x.closePath(); };
+  for (const p of (W && W.paises) || []) { for (const r of p.r) { ring(r);
+      let lat = 0; for (let i = 1; i < r.length; i += 2) lat += Math.abs(r[i]); lat /= r.length / 2;
+      x.fillStyle = p.iso === 'CO' ? '#7ea35a' : (lat > 62 ? '#e9eef0' : lat > 45 ? '#879e6c' : lat > 15 ? '#a8a273' : '#6f9a55'); x.fill(); }
+    for (const r of p.r) { ring(r); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1.4; x.stroke(); } }
+  for (const dpt of (W && W.deptos) || []) for (const r of dpt.r) { ring(r);
+    if (/antioquia/i.test(dpt.n)) { x.fillStyle = 'rgba(242,193,78,.55)'; x.fill(); x.strokeStyle = '#ffd36b'; x.lineWidth = 3; x.stroke(); }
+    else { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1; x.stroke(); } }
+  for (const p of (W && W.paises) || []) if (p.iso === 'CO') for (const r of p.r) { ring(r); x.strokeStyle = '#ffe9a8'; x.lineWidth = 3.2; x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // la esfera de three.js mapea u=0 en lon −90°: girar la textura
+  t.offset.x = 0.25; t.wrapS = THREE.RepeatWrapping;
+  globe.material.map = t; globe.material.color.set('#ffffff'); globe.material.needsUpdate = true;
+  gPin(7.82, -76.64, 0xff5a36, 'Urabá, Antioquia', 'Fase 1 Carepa · Fase 2 Apartadó');
+}
+let gFly = null;
+function globeHome(instant) { const v = ll2v(12, -60, RT * 3.1); if (instant) { gCam.position.copy(v); gCtl.target.set(0, 0, 0); gCtl.update(); } else gFlyTo(12, -60, RT * 2.1, 1800); }
+function gFlyTo(lat, lon, alt, dur, done) {
+  const p0 = gCam.position.clone(); const r0 = p0.length(); const d0 = p0.clone().normalize(); const d1 = ll2v(lat, lon, 1).normalize(); const r1 = RT + alt;
+  gFly = { t0: performance.now(), dur: RM ? 1 : dur, d0, d1, r0, r1, done };
+}
+function gStep(t) {
+  if (!gFly) return; const k = Math.min(1, (t - gFly.t0) / gFly.dur); const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const ang = gFly.d0.angleTo(gFly.d1); const ax = new THREE.Vector3().crossVectors(gFly.d0, gFly.d1).normalize();
+  const d = ang > 1e-4 ? gFly.d0.clone().applyAxisAngle(ax, ang * e) : gFly.d1.clone();
+  const lift = Math.sin(Math.PI * e) * Math.min(RT * 0.6, ang * RT * 0.35);
+  gCam.position.copy(d.multiplyScalar(gFly.r0 + (gFly.r1 - gFly.r0) * e + lift)); gCtl.target.set(0, 0, 0); gCam.up.set(0, 1, 0); gCam.lookAt(0, 0, 0);
+  if (k >= 1) { const f = gFly.done; gFly = null; f && f(); }
+}
+
+// ===== 30_nodo.js =====
+// =====================================================================
+//                               NODO
+//  Esquina del nodo: edificio (x 0–4, z 0–3,5), andén frontal hacia la calle (z+),
+//  zona verde y andén lateral hacia la carrera (x+). La fibra llega aérea al poste
+//  P (7,2 ; 0,9), baja por el tubo galvanizado, pasa por la cámara de paso y entra
+//  por ducto subterráneo bajo el piso del cuarto técnico.
+// =====================================================================
+const nodo = new THREE.Group(); scene.add(nodo);
+const shell = { techo: [], frente: [], derecha: [] }; const wallMats = [];
+const NODO_FIB = []; let nodoSign = null; const nodoCalles = [];
+const NP = { x: 7.2, z: 0.9 };            // poste del nodo
+const GR = -0.3;                           // nivel del andén
+const nodoCallesTxt = () => { const p = String(NODO_INFO.dir || '').split(/\s+con\s+/i); return { carrera: p[0] || 'Carrera', calle: p[1] || 'Calle' }; };
+function nodoSignTex() {
+  return tex(1024, 240, (c, w, h) => { c.fillStyle = '#0B3A34'; c.fillRect(0, 0, w, h); c.fillStyle = '#0E9F8C'; c.fillRect(0, h - 18, w, 18);
+    c.strokeStyle = '#ffffff'; c.lineWidth = 7; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(98, 112, 24 + k * 20, -0.9, 0.9); c.stroke(); }
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(98, 112, 11, 0, 7); c.fill();
+    let n1 = NODO_INFO.nombre || NODO_INFO.id; if (NODO_INFO.barrio && !n1.toLowerCase().includes(NODO_INFO.barrio.toLowerCase())) n1 += ' · ' + NODO_INFO.barrio;
+    let fs = 66; c.font = `700 ${fs}px Barlow, Arial, sans-serif`; while (c.measureText(n1).width > w - 220 && fs > 30) { fs -= 2; c.font = `700 ${fs}px Barlow, Arial, sans-serif`; }
+    c.fillText(n1, 190, 100); c.font = '500 36px Arial, sans-serif'; c.fillStyle = '#cfe9e4'; c.fillText(`${NODO_INFO.id} · Red FTTH Urabá · ${NODO_INFO.dir || ''}`, 190, 168); });
+}
+function nodoActualizarNombre() {
+  if (nodoSign) { nodoSign.material.map.dispose(); nodoSign.material.map = nodoSignTex(); nodoSign.material.needsUpdate = true; }
+  const t = nodoCallesTxt();
+  for (const s of nodoCalles) { const old = s.sp; const nw = label(s.k === 'calle' ? t.calle : t.carrera, 56, '#ffffff', 'rgba(30,34,36,.85)');
+    nw.scale.set(0.5 * nw.userData.aspect, 0.5, 1); nw.position.copy(old.position); old.parent.add(nw); old.parent.remove(old); s.sp = nw; }
+}
+// trayectoria con esquinas redondeadas (para cables y ductos)
+function rutaCurva(pts, r = 0.1) {
+  const V = pts.map(p => new THREE.Vector3(...p)); const cp = new THREE.CurvePath(); let st = V[0].clone();
+  for (let i = 1; i < V.length - 1; i++) { const a = V[i - 1], b = V[i], c = V[i + 1]; const rr = Math.min(r, a.distanceTo(b) / 2, b.distanceTo(c) / 2);
+    const p1 = b.clone().addScaledVector(a.clone().sub(b).normalize(), rr), p2 = b.clone().addScaledVector(c.clone().sub(b).normalize(), rr);
+    if (st.distanceTo(p1) > 1e-4) cp.add(new THREE.LineCurve3(st, p1)); if (rr > 1e-4) cp.add(new THREE.QuadraticBezierCurve3(p1, b.clone(), p2)); st = p2; }
+  if (st.distanceTo(V[V.length - 1]) > 1e-4) cp.add(new THREE.LineCurve3(st, V[V.length - 1])); return cp; }
+function tuboRuta(parent, pts, r, mat, info, rc = 0.1) { const cv = rutaCurva(pts, rc); const L = cv.getLength();
+  const m = new THREE.Mesh(new THREE.TubeGeometry(cv, Math.min(1600, Math.max(16, Math.round(L * 14))), r, 8, false), mat); m.castShadow = true;
+  if (info) { m.userData.info = info; pickables.push(m); } parent.add(m); return m; }
+const fibHi = new THREE.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false });
+function fibra(parent, pts, r, info, rc = 0.08) {           // cable visible + trazo resaltado que se ve a través de tubos y muros
+  const m = tuboRuta(parent, pts, r, M('#121517', { roughness: 0.55 }), info, rc);
+  const hi = new THREE.Mesh(new THREE.TubeGeometry(m.geometry.parameters.path, m.geometry.parameters.tubularSegments, Math.max(r * 2.2, 0.016), 6, false), fibHi);
+  hi.renderOrder = 20; hi.visible = false; hi.onBeforeRender = () => { fibHi.opacity = 0.55 + 0.4 * Math.abs(Math.sin(performance.now() / 420)); }; parent.add(hi);
+  NODO_FIB.push(hi); return m; }
+function nodoFibraResaltar(on) { for (const h of NODO_FIB) h.visible = !!on; }
+function vano(p0, p1, sag, n = 24) { const out = []; for (let k = 0; k <= n; k++) { const t = k / n; out.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - 4 * sag * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t]); } return out; }
+function suelo(parent, x0, x1, z0, z1, top, th, mat, info) { const m = box(parent, x1 - x0, th, z1 - z0, (x0 + x1) / 2, top - th / 2, (z0 + z1) / 2, mat, info, false); m.receiveShadow = true; return m; }
+// textura de corte del terreno (capas)
+function capasTex(tipo) { return tex(512, 512, (c, w, h) => { const px = h / 1.1;           // 1,1 m de alto
+  let y = 0; const capa = (esp, col, dots) => { const hh = esp * px; c.fillStyle = col; c.fillRect(0, y, w, hh);
+    if (dots) for (let i = 0; i < hh * 2.2; i++) { c.fillStyle = dots[i % dots.length]; c.fillRect(Math.random() * w, y + Math.random() * hh, 2 + Math.random() * 4, 2 + Math.random() * 3); } y += hh; };
+  if (tipo === 'anden') { capa(0.1, '#b9b6ad', ['#a7a399', '#cbc8bf']); capa(0.2, '#c9b48a', ['#a8956d', '#e0d1ad', '#8d7b57']); }
+  else if (tipo === 'via') { capa(0.12, '#3c4144', ['#2f3336', '#55595b']); capa(0.25, '#c9b48a', ['#a8956d', '#e0d1ad']); }
+  else if (tipo === 'zapata') { capa(0.4, '#9c988f', ['#8d8981', '#aeaaa1']); }
+  else { capa(0.06, '#4f6b33', ['#3f5a28', '#6a8a44']); capa(0.14, '#5a4632', ['#4a3826', '#6d5640']); }
+  capa(1.1, '#7a5a3c', ['#6a4d33', '#8d6b4a', '#5e4430', '#9a7a56']);
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2); }); }
+function cara(parent, w, h, x, y, z, ry, map, info) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: 1 }));
+  m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; if (info) { m.userData.info = info; pickables.push(m); } parent.add(m); return m; }
+
+function buildNode() {
+  const g = nodo;
+  const asfalto = M('#3c4144', { roughness: 0.95 }), anden = M('#b9b6ad', { roughness: 0.9 }), pasto = M('#6f8d4c', { roughness: 1 }), kerb = M('#d8d5cc');
+  const conc = M('#a9a59c', { roughness: 0.95 }), raya = M('#f2d21b', { roughness: 0.6 }), blanco = M('#f2f2ee', { roughness: 0.6 });
+  // ---------- calles, andenes y zona verde (sin terreno en el corte x 4,15–7,6 · z 1,1–3,65) ----------
+  const L = 45;
+  suelo(g, -L, 4.15, -L, 3.65, GR - 0.02, 0.2, pasto);                       // lote del nodo y vecinos
+  suelo(g, 4.15, 6.05, -L, 1.1, GR - 0.02, 0.2, pasto);                      // zona verde lateral
+  suelo(g, 6.05, 7.6, -L, 1.0, GR, 0.14, anden); suelo(g, 6.85, 7.6, 1.0, 1.1, GR, 0.14, anden);
+  suelo(g, -L, 7.6, 3.65, 5.4, GR, 0.14, anden, { t: 'Andén frontal', d: 'Acceso peatonal a la puerta del nodo.' });
+  suelo(g, -L, 7.75, 5.4, 5.55, GR, 0.16, kerb); suelo(g, 7.6, 7.75, -L, 5.4, GR, 0.16, kerb);
+  suelo(g, 7.75, 14.75, -L, L, GR - 0.12, 0.12, asfalto); suelo(g, -L, 7.75, 5.55, 12.55, GR - 0.12, 0.12, asfalto); suelo(g, 14.75, L, 5.55, 12.55, GR - 0.12, 0.12, asfalto);
+  for (let z = -L + 1; z < L; z += 3) if (z < 2.3 || z > 13.5) box(g, 0.12, 0.01, 1.6, 11.25, GR - 0.115, z, raya, null, false);
+  for (let x = -L + 1; x < L; x += 3) if (x < 4.6 || x > 15.6) box(g, 1.6, 0.01, 0.12, x, GR - 0.115, 9.05, raya, null, false);
+  for (let k = 0; k < 6; k++) { box(g, 0.45, 0.01, 2.6, 8.6 + k * 0.9 + 0.2, GR - 0.115, 4.1 + 0.0, blanco, null, false); }   // paso peatonal sobre la carrera
+  for (let k = 0; k < 6; k++) { box(g, 2.6, 0.01, 0.45, 6.2, GR - 0.115, 6.3 + k * 0.9 + 0.2, blanco, null, false); }          // paso peatonal sobre la calle
+  // manzanas del frente (andén + pasto)
+  suelo(g, 14.75, 16.5, -L, 5.55, GR, 0.14, anden); suelo(g, 16.5, L, 3.8, 5.55, GR, 0.14, anden); suelo(g, 16.5, L, -L, 3.8, GR - 0.02, 0.2, pasto);
+  suelo(g, -L, 7.75, 12.55, 14.3, GR, 0.14, anden); suelo(g, 6.0, 7.75, 14.3, L, GR, 0.14, anden); suelo(g, -L, 6.0, 14.3, L, GR - 0.02, 0.2, pasto);
+  suelo(g, 14.75, L, 12.55, 14.3, GR, 0.14, anden); suelo(g, 14.75, 16.5, 14.3, L, GR, 0.14, anden); suelo(g, 16.5, L, 14.3, L, GR - 0.02, 0.2, pasto);
+  // casas vecinas (volúmenes sencillos con fachada)
+  const fachV = tex(256, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#e2e2e2'; c.fillRect(0, h - 16, w, 16);
+    c.fillStyle = '#6b4a32'; c.fillRect(100, 118, 52, 138); c.fillStyle = '#4a5660'; c.fillRect(22, 120, 58, 56); c.fillRect(176, 120, 58, 56); });
+  const casaV = (x, z, w, d, h, ry, col) => { const mf = new THREE.MeshStandardMaterial({ color: col, map: fachV, roughness: 0.85 }), ml = M(col, { roughness: 0.85 });
+    const m = box(g, w, h, d, x, GR + h / 2, z, [ml, ml, ml, ml, mf, ml], { t: 'Vivienda vecina', d: 'Predio residencial de la manzana (volumen de referencia).' }); m.rotation.y = ry;
+    const t = box(g, w + 0.4, 0.18, d + 0.4, x, GR + h + 0.09, z, M('#9AA3A8', { metalness: 0.3, roughness: 0.6 })); t.rotation.y = ry; };
+  [[-3.6, 1.0, 6, 5.2, 3.0, '#F2C14E'], [-9.8, 1.0, 6, 5.2, 5.6, '#81B29A'], [-16, 1.0, 6, 5.2, 3.0, '#E07A5F'], [-22.2, 1.0, 6, 5.2, 3.2, '#F4F1DE']].forEach(v => casaV(v[0], v[1], v[2], v[3], v[4], 0, v[5]));
+  [[2.5, 18.6, 6, 8, 3.0, '#3D85C6'], [-3.8, 18.6, 6, 8, 5.6, '#E9D8A6'], [-10.1, 18.6, 6, 8, 3.0, '#EE9B00'], [-16.4, 18.6, 6, 8, 3.0, '#F28482']].forEach(v => casaV(v[0], v[1], v[2], v[3], v[4], Math.PI, v[5]));
+  [[20.8, -3, 8, 6, 3.0, '#94D2BD'], [20.8, -9.3, 8, 6, 5.6, '#FFFFFF'], [20.8, -15.6, 8, 6, 3.0, '#B5E2FA'], [20.8, 19, 8, 6, 3.0, '#FFD6A5'], [20.8, 25.3, 8, 6, 5.6, '#C9E4CA']].forEach(v => casaV(v[0], v[1], v[2], v[3], v[4], Math.PI / 2, v[5]));
+  [[-3.6, -7.5, 6, 9, 3.0, '#F7AEF8'], [2.6, -7.5, 5, 9, 3.0, '#E9D8A6']].forEach(v => casaV(v[0], v[1], v[2], v[3], v[4], Math.PI, v[5]));
+  const arbol = (x, z, s = 1) => { cyl(g, 0.12 * s, 0.16 * s, 2.6 * s, x, GR + 1.3 * s, z, M('#6b4f35'), null, 8);
+    const copa = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 * s, 1), M('#3f7a3a', { roughness: 0.9, flatShading: true })); copa.position.set(x, GR + 3.2 * s, z); copa.castShadow = true; g.add(copa); };
+  arbol(5.1, -5.5); arbol(5.0, -14, 1.15); arbol(-6.5, 4.6, 0.8); arbol(15.6, 1.5, 0.9);
+  // ---------- placa de piso (+0,30 sobre el andén) y edificio ----------
+  box(g, 4.3, 0.4, 3.8, 2.0, -0.2, 1.75, conc, { t: 'Placa de concreto', d: 'Piso del cuarto técnico a +0,30 m sobre el andén por riesgo de inundación.' });
+  box(g, 1.0, 0.15, 0.3, 0.75, GR + 0.075, 3.8, conc, { t: 'Escalón de acceso', d: 'Dos escalones de 15 cm hasta el piso del cuarto técnico.' });
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(4, 3.5), new THREE.MeshStandardMaterial({ map: tex(800, 700, (c, w, h) => { c.fillStyle = '#d9dcd8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#b9bdb8'; c.lineWidth = 3;
+    for (let x = 0; x <= w; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 120) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.fillStyle = '#f2c200'; c.fillRect(0, h - 22, w, 22); for (let x = 0; x < w; x += 44) { c.fillStyle = '#1b1e21'; c.fillRect(x, h - 22, 22, 22); } }), roughness: 0.55 }));
+  piso.rotation.x = -Math.PI / 2; piso.position.set(2, 0.002, 1.75); piso.receiveShadow = true; g.add(piso);
+  const muro = new THREE.MeshStandardMaterial({ color: '#f1efe8', roughness: 0.9, transparent: true, opacity: 1 }); wallMats.push(muro);
+  const fach = new THREE.MeshStandardMaterial({ color: '#0E8A79', roughness: 0.85, transparent: true, opacity: 1 }); wallMats.push(fach);
+  const H = 2.8, T = 0.15;
+  box(g, 4.3, H, T, 2.0, H / 2, -T / 2, muro, { t: 'Muro posterior', d: 'Mampostería pañetada, 15 cm.' });
+  box(g, T, H, 3.8, -T / 2, H / 2, 1.75, muro, { t: 'Muro lateral izquierdo', d: 'Lleva la unidad interior del aire acondicionado y el tablero eléctrico.' });
+  shell.derecha.push(box(g, T, H, 3.8, 4 + T / 2, H / 2, 1.75, fach, { t: 'Muro lateral', d: 'Muro ciego: la fibra no atraviesa la fachada, entra por ducto subterráneo bajo el piso.' }));
+  shell.frente.push(box(g, 0.45, H, T, 0.075, H / 2, 3.5 + T / 2, fach, null));
+  shell.frente.push(box(g, 2.95, H, T, 2.675, H / 2, 3.5 + T / 2, fach, { t: 'Fachada principal', d: 'Puerta metálica de 0,90 × 2,10 m con control de acceso, aviso del nodo y luz exterior.' }));
+  shell.frente.push(box(g, 0.9, 0.7, T, 0.75, 2.45, 3.5 + T / 2, fach, null));
+  const zocalo = M('#5b6266', { roughness: 0.8 });
+  shell.frente.push(box(g, 0.41, 0.3, 0.02, 0.055, 0.15, 3.661, zocalo, null, false)); shell.frente.push(box(g, 2.93, 0.3, 0.02, 2.685, 0.15, 3.661, zocalo, null, false)); shell.derecha.push(box(g, 0.02, 0.3, 3.82, 4.161, 0.15, 1.75, zocalo, null, false));
+  // marco de la puerta y alero
+  const marco = M('#3c4347', { metalness: 0.6, roughness: 0.4 });
+  for (const x of [0.28, 1.22]) shell.frente.push(box(g, 0.05, 2.12, 0.2, x, 1.06, 3.575, marco, null));
+  shell.frente.push(box(g, 0.99, 0.05, 0.2, 0.75, 2.125, 3.575, marco, null));
+  shell.frente.push(box(g, 1.5, 0.08, 0.7, 0.75, 2.45, 3.99, M('#2c3236', { metalness: 0.4 }), { t: 'Alero metálico', d: 'Protege la puerta y el lector de la lluvia.' }));
+  const lampE = box(g, 0.22, 0.05, 0.12, 0.75, 2.39, 3.9, new THREE.MeshBasicMaterial({ color: '#fff7df' })); shell.frente.push(lampE);
+  const techo = box(g, 4.5, 0.15, 4.0, 2.0, H + 0.075, 1.75, M('#8f9a9e', { roughness: 0.6, metalness: 0.3 }), { t: 'Cubierta', d: 'Losa con impermeabilización y pendiente hacia la parte de atrás.' }); shell.techo.push(techo);
+  // aviso con el nombre del nodo (NODO_INFO)
+  nodoSign = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.6), new THREE.MeshStandardMaterial({ map: nodoSignTex(), roughness: 0.5, emissive: '#0B3A34', emissiveIntensity: 0.25 }));
+  nodoSign.position.set(2.62, 2.2, 3.662); nodoSign.userData.info = { t: 'Aviso del nodo', d: 'Identifica el sitio y el código del nodo para la cuadrilla y el operador de red.' }; pickables.push(nodoSign); g.add(nodoSign); shell.frente.push(nodoSign);
+  const avisoSeg = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), new THREE.MeshBasicMaterial({ map: tex(280, 200, (c, w, h) => { c.fillStyle = '#f2c200'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#111'; c.beginPath(); c.moveTo(w / 2, 14); c.lineTo(w / 2 + 40, 84); c.lineTo(w / 2 - 40, 84); c.closePath(); c.fill(); c.fillStyle = '#f2c200'; c.font = '900 44px Arial'; c.fillText('!', w / 2 - 7, 78);
+    c.fillStyle = '#111'; c.font = '700 22px Arial'; c.textAlign = 'center'; c.fillText('CUARTO TÉCNICO', w / 2, 128); c.fillText('SOLO PERSONAL', w / 2, 156); c.fillText('AUTORIZADO', w / 2, 184); }) }));
+  avisoSeg.position.set(1.62, 1.55, 3.663); g.add(avisoSeg); shell.frente.push(avisoSeg);
+  // puerta abierta hacia afuera (bisagra en x 0,30)
+  const puerta = new THREE.Group(); puerta.position.set(0.3, 0, 3.66); puerta.rotation.y = -1.95; g.add(puerta);
+  const pMat = M('#6d7a80', { metalness: 0.6, roughness: 0.45 });
+  box(puerta, 0.9, 2.1, 0.045, 0.45, 1.05, 0, pMat, { t: 'Puerta P1', d: 'Metálica calibre 18, 0,90 × 2,10 m, abre hacia afuera. Cerradura de seguridad, sensor magnético y brazo cierrapuertas.' });
+  box(puerta, 0.12, 0.03, 0.05, 0.8, 1.05, 0.05, M('#cfd5d8', { metalness: 0.9, roughness: 0.25 })); box(puerta, 0.12, 0.03, 0.05, 0.8, 1.05, -0.05, M('#cfd5d8', { metalness: 0.9, roughness: 0.25 }));
+  box(puerta, 0.05, 0.05, 0.4, 0.2, 2.04, -0.22, M('#2a2f33', { metalness: 0.5 }));
+  const lector = box(g, 0.09, 0.14, 0.03, 1.42, 1.2, 3.675, M('#1d2329'), { t: 'Lector de control de acceso', d: 'Tarjeta RFID y teclado. Cada apertura queda registrada en el monitoreo (Zabbix) con foto de la cámara.' }); shell.frente.push(lector);
+  const ledL = led(g, 1.42, 1.245, 3.692, 0x35e06a, false); shell.frente.push(ledL);
+  // calles con su nombre
+  const tc = nodoCallesTxt();
+  nodoCalles.push({ k: 'calle', sp: sprite(tc.calle, 2, 0.35, 9.05, 0.5, g, { size: 56, color: '#ffffff', bg: 'rgba(30,34,36,.85)' }) });
+  nodoCalles.push({ k: 'carrera', sp: sprite(tc.carrera, 11.25, 0.35, -4, 0.5, g, { size: 56, color: '#ffffff', bg: 'rgba(30,34,36,.85)' }) });
+  // ---------- rack R1 ----------
+  const rack = new THREE.Group(); rack.position.set(1.9, 0, 0.9); g.add(rack);
+  const neg = M('#15181b', { roughness: 0.6, metalness: 0.4 });
+  for (const [x, z] of [[-0.29, -0.49], [0.29, -0.49], [-0.29, 0.49], [0.29, 0.49]]) box(rack, 0.035, 2.02, 0.035, x, 1.01, z, neg);
+  box(rack, 0.62, 0.05, 1.02, 0, 0.025, 0, neg); box(rack, 0.62, 0.05, 1.02, 0, 2.0, 0, neg, { t: 'Rack R1 · 42U', d: '600 × 1.000 mm, puertas perforadas (abiertas en la vista), 4 ventiladores en el techo y kit de puesta a tierra.' });
+  const vidrio = new THREE.MeshStandardMaterial({ color: '#1b2328', transparent: true, opacity: 0.28, roughness: 0.3, metalness: 0.2 });
+  box(rack, 0.01, 1.92, 0.98, -0.305, 1.01, 0, vidrio, null, false); box(rack, 0.01, 1.92, 0.98, 0.305, 1.01, 0, vidrio, null, false);
+  for (let i = 0; i < 4; i++) cyl(rack, 0.055, 0.055, 0.01, -0.15 + (i % 2) * 0.3, 2.03, -0.2 + (i > 1 ? 0.4 : 0), M('#2b3034'));
+  box(rack, 0.06, 1.9, 0.08, -0.27, 1.02, 0.47, neg, { t: 'Organizador vertical', d: 'Lleva los patch cords de fibra con radio de curvatura mayor a 30 mm.' });
+  box(rack, 0.06, 1.9, 0.08, 0.27, 1.02, 0.47, neg, null);
+  const FRONT = 0.46;
+  const items = [
+    [1, 3, 'bat', 'CAR-BAT-01', 'Batería LiFePO4 48 V 100 Ah', '4,8 kWh, BMS con RS485, más de 3.000 ciclos. Da unas 14,9 h de autonomía en la Fase 1.', 0.55],
+    [4, 3, null, 'CAR-BAT-02', 'Posición reservada · batería F2', 'Segundo módulo LiFePO4 para la Fase 2: sube la autonomía a unas 18 h.'],
+    [8, 2, 'rect', 'CAR-REC-01', 'Rectificador 48 V DC', '3 módulos de 1.000 W en redundancia N+1, controlador SNMP y desconexión por bajo voltaje.', 0.45],
+    [10, 1, 'pdudc', 'CAR-PDU-DC', 'PDU DC de 10 breakers', 'Alimenta OLT (10 A), BNG (4 A), switch (2 A) y servidor (4 A) en −48 V.', 0.25],
+    [11, 2, 'ups', 'CAR-UPS-01', 'UPS online 1 kVA', 'Doble conversión. Respalda cámaras, control de acceso y sensores.', 0.45],
+    [13, 1, 'pduac', 'CAR-PDU-AC', 'PDU AC de 8 tomas', '120 V, alimentada desde el circuito C4.', 0.25],
+    [15, 2, null, 'CAR-OLT-02', 'Posición reservada · OLT-02 (F2)', 'Segunda OLT MA5800-X2 para los PON 33 a 48.'],
+    [18, 2, 'olt', 'CAR-OLT-01', 'OLT Huawei MA5800-X2', 'Controladora MPSC y tarjeta GPHF de 16 puertos GPON clase C+ (+3 a +7 dBm). Alimentación −48 V. Atiende hasta 1.024 ONU con división 1:64.', 0.3],
+    [21, 1, 'srv', 'CAR-SRV-01', 'Servidor 1U', 'FreeRADIUS (prepago), Unbound DNS, Zabbix, GenieACS y portal de recarga. RAID 1.', 0.6],
+    [23, 1, null, 'CAR-BNG-02', 'Posición reservada · BNG-02 (F2)', 'Router de respaldo en caliente con VRRP.'],
+    [24, 1, 'bng', 'CAR-BNG-01', 'Router BNG MikroTik CCR2116', 'Servidor PPPoE, CGNAT 1:32, IPv6 y colas por plan. Conecta con el carrier por SFP+ 10G.', 0.4],
+    [25, 1, 'org', '', 'Organizador horizontal', ''],
+    [26, 1, 'sw', 'CAR-SW-01', 'Switch MikroTik CRS326-24S+2Q+', 'Agregación L2 de 10G: LACP 2×10G hacia la OLT, VLAN 10/100/200.', 0.35],
+    [27, 1, 'pp', 'CAR-PP-01', 'Patch panel Cat 6 de 24 puertos', 'Gestión, cámaras y consola.', 0.1],
+    [28, 1, 'org', '', 'Organizador horizontal', ''],
+    [29, 1, 'odf', 'ODF-03', 'ODF 1U · cable CAR-FO-03', '12 hilos SC/APC con bandeja de fusión. Reserva para el backbone de la F3.', 0.3, 12, 1],
+    [30, 1, 'org', '', 'Organizador horizontal', ''],
+    [31, 1, 'odf', 'ODF-02', 'ODF 1U · cable CAR-FO-02', '24 hilos SC/APC. Hilos 1 a 4 activos en la F1 (cierres C008, C009, C001 y C004).', 0.3, 24, 4],
+    [32, 1, 'org', '', 'Organizador horizontal', ''],
+    [33, 1, 'odf', 'ODF-01', 'ODF 1U · cable CAR-FO-01', '48 hilos SC/APC (24 dúplex). Hilos 1 a 5 activos en la F1.', 0.3, 24, 5],
+    [34, 1, 'org', '', 'Organizador horizontal', ''],
+  ];
+  const portPos = {};
+  for (const [u, h, kind, code, name, desc, depth = 0.4, ports, used] of items) {
+    const y = 0.07 + (u - 1) * U + (h * U) / 2, hh = h * U - 0.002;
+    if (!kind) { const m = box(rack, 0.48, hh, 0.6, 0, y, FRONT - 0.3, new THREE.MeshStandardMaterial({ color: '#8fa3a0', transparent: true, opacity: 0.18 }), { t: code, n: name, d: desc }, false);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x8fa3a0 })); m.add(e); continue; }
+    const face = new THREE.MeshStandardMaterial({ map: tex(960, Math.round(h * U * PXM), (c, w, hp) => PAINT[kind](c, w, hp, { code, ports, used })), roughness: 0.55, metalness: 0.25 });
+    const body = M(kind === 'rect' || kind === 'pdudc' ? '#b9bfc3' : '#202428', { roughness: 0.5, metalness: 0.4 });
+    const m = box(rack, 0.482, hh, depth, 0, y, FRONT - depth / 2, [body, body, body, body, face, body], kind === 'org' ? null : { t: code, n: name, d: desc });
+    if (kind === 'odf') { portPos[code] = { y, n: ports || 24 }; }
+    if (kind === 'olt') portPos.OLT = { y, h: h * U };
+    if (kind === 'sw') for (let i = 0; i < 12; i++) led(rack, -0.15 + i * 0.026, y + 0.017, FRONT + 0.001);
+    if (kind === 'bng') for (let i = 0; i < 6; i++) led(rack, -0.1 + i * 0.023, y + 0.017, FRONT + 0.001);
+    if (kind === 'olt') for (let i = 0; i < 10; i++) led(rack, -0.13 + (i % 8) * 0.033, y + 0.034 - (i > 7 ? 0.03 : 0), FRONT + 0.001, 0x35e06a);
+    if (kind === 'srv') led(rack, 0.2, y, FRONT + 0.001, 0x3d8bff);
+  }
+  // patch cords de fibra: ODF -> puertos PON de la GPHF (10 cierres de la Fase 1)
+  const asign = [['ODF-02', 3, 0], ['ODF-01', 2, 1], ['ODF-01', 3, 2], ['ODF-02', 4, 3], ['ODF-03', 1, 4], ['ODF-01', 1, 5], ['ODF-01', 4, 6], ['ODF-02', 1, 7], ['ODF-02', 2, 8], ['ODF-01', 5, 9]];
+  const pX = (n, i) => -0.24 + (160 + (i - 1) * ((960 - 220) / n) + 11) / 960 * 0.48;
+  asign.forEach(([odf, hilo, pon], k) => {
+    const o = portPos[odf]; const x0 = pX(o.n, hilo); const y0 = o.y; const ol = portPos.OLT;
+    const x1 = -0.24 + (218 + (pon % 8) * 66 + 27) / 960 * 0.48, y1 = ol.y + ol.h / 2 - ((pon < 8 ? 52 : 112) + 23) / PXM;
+    tube(rack, [[x0, y0, FRONT + 0.005], [x0, y0 - 0.01, FRONT + 0.05], [-0.255, y0 - 0.03, FRONT + 0.06 + k * 0.002], [-0.262, (y0 + y1) / 2, FRONT + 0.06 + k * 0.002], [-0.255, y1 + 0.03, FRONT + 0.06], [x1, y1 + 0.01, FRONT + 0.05], [x1, y1, FRONT + 0.005]], 0.0022, '#f2c200',
+      { t: `Patch cord ${odf}/P${String(hilo).padStart(2, '0')} ↔ OLT-01 0/1/${pon}`, d: 'SC/APC a SC/UPC, 2 m, monomodo G.657A1. Etiquetado en los dos extremos.' });
+  });
+  // DAC 10G switch->OLT y ethernet
+  const swY = 0.07 + 25 * U + U / 2, bngY = 0.07 + 23 * U + U / 2, srvY = 0.07 + 20 * U + U / 2, oltY = portPos.OLT.y;
+  for (const dx of [0, 0.03]) tube(rack, [[0.06 + dx, swY, FRONT + 0.005], [0.07 + dx, swY - 0.02, FRONT + 0.05], [0.262, swY - 0.05, FRONT + 0.06], [0.262, oltY + 0.06, FRONT + 0.06], [-0.18 + dx, oltY + 0.01, FRONT + 0.05], [-0.19 + dx, oltY, FRONT + 0.005]], 0.003, '#111418', { t: 'Cable DAC 10G', d: 'LACP 2×10G entre el switch y la controladora de la OLT.' });
+  tube(rack, [[0.2, swY, FRONT + 0.005], [0.21, swY - 0.02, FRONT + 0.04], [0.15, bngY + 0.01, FRONT + 0.04], [0.14, bngY, FRONT + 0.005]], 0.003, '#2d6bd8', { t: 'Enlace 10G switch ↔ BNG', d: 'SFP+ DAC.' });
+  tube(rack, [[0.1, swY, FRONT + 0.005], [0.12, swY - 0.02, FRONT + 0.04], [0.0, srvY + 0.01, FRONT + 0.04], [-0.02, srvY, FRONT + 0.005]], 0.003, '#2d6bd8', { t: 'Enlace servidor', d: 'Cat 6 hacia el servidor de servicios.' });
+  // cables DC por detrás
+  for (const [yy, c] of [[0.2, '#c0392b'], [0.23, '#111']]) tube(rack, [[0.2, yy, -0.32], [0.26, 0.4, -0.4], [0.26, oltY, -0.4], [0.15, oltY, -0.25]], 0.006, c, { t: 'Cableado DC −48 V', d: 'Cable 6 AWG desde la PDU DC a los equipos. Rojo: −48 V. Negro: retorno.' });
+  sprite('R1 · 42U', 0, 2.17, 0.45, 0.11, rack, { size: 48 });
+  // rack R2 reservado
+  const r2 = box(g, 0.6, 2.0, 1.0, 2.6, 1.0, 0.9, new THREE.MeshStandardMaterial({ color: '#8fa3a0', transparent: true, opacity: 0.12 }), { t: 'R2 · posición reservada', d: 'Segundo rack para la Fase 3: equipo del backbone a Apartadó y crecimiento.' }, false);
+  r2.add(new THREE.LineSegments(new THREE.EdgesGeometry(r2.geometry), new THREE.LineBasicMaterial({ color: 0x6f8a86 })));
+  // =================== RUTA DE LA FIBRA: poste → bajante → cámara → ducto → piso → bandeja → ODF ===================
+  const gal = M('#9aa4a9', { metalness: 0.7, roughness: 0.35 }), pvc = M('#e07b20', { roughness: 0.55 }), hormigon = M('#a19d94', { roughness: 0.95 });
+  const CAB = [
+    { t: 'Cable CAR-FO-01 · ADSS 48 hilos', d: 'Feeder principal. 31 hilos usados en F1+F2. Termina en el ODF-01.', r: 0.0085, odf: 0.07 + 32 * U + U / 2 },
+    { t: 'Cable CAR-FO-02 · ADSS 24 hilos', d: '10 hilos usados. Termina en el ODF-02.', r: 0.0075, odf: 0.07 + 30 * U + U / 2 },
+    { t: 'Cable CAR-FO-03 · ADSS 12 hilos', d: '1 hilo usado; reserva para el backbone a Apartadó (F3). Termina en el ODF-03.', r: 0.0065, odf: 0.07 + 28 * U + U / 2 }];
+  const PN = { x: NP.x, z: NP.z - 38 };                         // poste anterior (de donde llega el vano)
+  const RZ = 1.09;                                               // bajante pegado a la cara sur del poste
+  // --- poste de concreto 12 m (10,2 m libres) + vecinos ---
+  const posteM = M('#b7b3a8', { roughness: 0.9 });
+  const poste = (x, z, info) => { cyl(g, 0.1, 0.16, 10.2, x, GR + 5.1, z, posteM, info, 14); box(g, 2.4, 0.1, 0.1, x, 9.55, z, M('#5c5f60'), info ? { t: 'Cruceta de media tensión', d: 'Red eléctrica de 13,2 kV del operador. Distancia mínima a la fibra: 1,8 m.' } : null);
+    for (const dx of [-1.05, 0, 1.05]) { cyl(g, 0.035, 0.05, 0.16, x + dx, 9.68, z, M('#c9d3d8'), null, 10); }
+    box(g, 0.06, 0.06, 1.2, x + 0.6, 8.6, z, M('#7b8186', { metalness: 0.5 }), null).rotation.y = Math.PI / 2;
+    box(g, 0.45, 0.08, 0.2, x + 1.2, 8.55, z, M('#33393d', { metalness: 0.4 }), info ? { t: 'Luminaria LED', d: 'Alumbrado público del municipio.' } : null); };
+  poste(NP.x, NP.z, { t: 'Poste CAR-P0105', d: 'Concreto de 12 m del operador de red (1,8 m empotrados), con contrato de uso compartido. Lleva la retención de los 3 feeder, la reserva de 20 m y la bajante al nodo.' });
+  poste(PN.x, PN.z, { t: 'Poste CAR-P0104', d: 'Poste de suspensión de la ruta del feeder sobre la carrera.' }); poste(NP.x, NP.z + 38, null);
+  for (const [za, zb] of [[PN.z, NP.z], [NP.z, NP.z + 38]]) for (const dx of [-1.05, 0, 1.05]) tuboRuta(g, vano([NP.x + dx, 9.75, za], [NP.x + dx, 9.75, zb], 0.45, 16), 0.007, M('#2b2b2b'), null, 0.05);
+  // herrajes en el poste del nodo
+  const herr = M('#1c1f22', { metalness: 0.4 });
+  for (let i = 0; i < 3; i++) { const y = 7.7 - i * 0.12;
+    const col = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.012, 6, 24), M('#8e979c', { metalness: 0.7 })); col.rotation.x = Math.PI / 2; col.position.set(NP.x, y, NP.z); g.add(col);
+    box(g, 0.05, 0.05, 0.12, NP.x - 0.17, y, NP.z - 0.12, herr, i === 0 ? { t: 'Herraje de retención', d: 'Collarín de acero galvanizado con preformado de retención para cable ADSS, uno por cable.' } : null);
+    tuboRuta(g, [[NP.x - 0.18, y, NP.z - 0.85], [NP.x - 0.18, y, NP.z - 0.18]], CAB[i].r + 0.004, M('#c3c8cb', { metalness: 0.5, roughness: 0.4 }), { t: 'Preformado de retención', d: 'Varillas helicoidales que sujetan el cable sin dañar las fibras.' }); }
+  // soporte de reserva (cruz) en la cara oeste del poste
+  const RC = { x: NP.x - 0.26, y: 6.0, z: NP.z };
+  box(g, 0.04, 0.72, 0.05, RC.x, RC.y, RC.z, gal); box(g, 0.04, 0.05, 0.72, RC.x, RC.y, RC.z, gal, { t: 'Soporte de reserva', d: 'Cruz de aluminio para la reserva (raqueta) de 20 m de cada feeder.' });
+  // tubo bajante galvanizado 3" con capacete
+  const baj = tuboRuta(g, [[NP.x, 3.45, RZ], [NP.x, GR, RZ], [NP.x, -0.62, RZ], [NP.x - 0.08, -0.85, RZ + 0.08], [6.86, -0.85, 1.3]], 0.042, gal, { t: 'Bajante en tubo galvanizado 3"', d: 'Protege los 3 feeder desde 3,4 m hasta la cámara de paso. Va zunchado al poste con cinta de acero inoxidable.' }, 0.18);
+  const cap = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.042, 10, 18, Math.PI), gal); cap.position.set(NP.x, 3.45, RZ - 0.07); cap.rotation.y = Math.PI / 2; cap.castShadow = true;
+  cap.userData.info = { t: 'Capacete (cabeza de bajante)', d: 'Curva de 180° que evita la entrada de agua al tubo.' }; pickables.push(cap); g.add(cap);
+  for (const y of [0.4, 1.4, 2.4, 3.2]) { const z0 = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.008, 4, 28), M('#d7dcdf', { metalness: 0.8 })); z0.scale.set(0.82, 1, 1); z0.rotation.x = Math.PI / 2; z0.position.set(NP.x, y, 0.94); g.add(z0); }
+  // --- cables: vano aéreo → retención → reserva → bajante → cámara → ducto → piso → escalerilla → bandeja → ODF ---
+  CAB.forEach((cb, i) => { const y = 7.7 - i * 0.12, o = (i - 1) * 0.012, xo = RC.x + (i - 1) * 0.03;
+    const p = vano([NP.x - 0.18, y, PN.z + 0.2], [NP.x - 0.18, y, NP.z - 0.85], 0.42, 30);
+    p.push([NP.x - 0.18, y, NP.z - 0.16], [NP.x - 0.2, y - 0.1, NP.z - 0.12], [xo, RC.y + 0.55, NP.z - 0.12]);
+    const rr = 0.3 + i * 0.025; for (let k = 0; k <= 36; k++) { const a = Math.PI / 2 + k / 24 * Math.PI * 2; p.push([xo + (k / 36) * 0.02, RC.y + Math.sin(a) * rr, NP.z + Math.cos(a) * rr]); }
+    p.push([xo, RC.y - rr - 0.15, NP.z + 0.1], [NP.x - 0.05, 4.4, RZ - 0.04], [NP.x - 0.02, 3.62, RZ - 0.14], [NP.x, 3.55, RZ - 0.07]);
+    p.push([NP.x + o, 3.4, RZ], [NP.x + o, -0.62, RZ], [NP.x - 0.08, -0.85 + o, RZ + 0.08], [6.86, -0.85 + o, 1.3]);
+    p.push([6.74, -0.86 + o, 1.3], [6.62, -0.98, 1.6 - i * 0.02], [6.3, -0.98, 1.6 - i * 0.02], [6.2, -0.9, 1.4], [6.1, -0.85 + o, 1.3 + o], [6.04, -0.85 + o, 1.3 + o]);
+    p.push([3.8 + 0.06, -0.85 + o, 1.3 + o], [3.8 + o, -0.79, 1.3 + o], [3.8 + o, 0.1, 1.3], [3.86 + o, 0.4, 1.33 + o], [3.9 + o * 0.5, 2.28, 1.37 + o], [3.78 + o, 2.43, 1.37 + o],
+      [3.75 + o, 2.43, 0.27 + o], [2.05, 2.43, 0.25 + o], [1.72 + o, 2.3, 0.3], [1.71 + o, 2.02, 0.5], [1.71 + o, cb.odf + 0.06, 0.56], [1.73 + o, cb.odf, 0.95], [1.82, cb.odf, 1.055]);
+    fibra(g, p, cb.r, { t: cb.t, d: cb.d + ' Recorrido: vano aéreo, poste CAR-P0105, bajante, cámara de paso, ducto subterráneo, piso del cuarto, escalerilla y bandeja.' }, 0.07); });
+  // tres vueltas extra de la reserva (20 m) en el soporte
+  for (let i = 0; i < 3; i++) for (let k = 1; k <= 2; k++) { const t2 = new THREE.Mesh(new THREE.TorusGeometry(0.3 + i * 0.025 - k * 0.012, CAB[i].r, 6, 48), M('#121517', { roughness: 0.55 }));
+    t2.position.set(RC.x + (i - 1) * 0.03 - k * 0.012, RC.y, NP.z); t2.rotation.y = Math.PI / 2; g.add(t2);
+    if (k === 1) { t2.userData.info = { t: 'Reserva (raqueta) de 20 m', d: 'Cada feeder deja 20 m enrollados en el poste para empalmes o reparaciones sin cortar el vano.' }; pickables.push(t2); } }
+  // --- cámara de paso 0,8 × 0,8 m (corte por el frente) ---
+  const HH = { x0: 6.05, x1: 6.85, z0: 1.0, z1: 1.8, fondo: -1.15 };
+  const cmat = M('#9d9a92', { roughness: 0.95 }); const hhInfo = { t: 'Cámara de paso CP-01', d: 'Concreto de 0,80 × 0,80 × 0,85 m con tapa de hierro marcada TELECOMUNICACIONES. Une la bajante del poste con el ducto al nodo y guarda 5 m de reserva.' };
+  box(g, HH.x1 - HH.x0, GR - HH.fondo, 0.1, (HH.x0 + HH.x1) / 2, (GR + HH.fondo) / 2, HH.z0 + 0.05, cmat, hhInfo);
+  box(g, 0.1, GR - HH.fondo, HH.z1 - HH.z0 - 0.1, HH.x0 + 0.05, (GR + HH.fondo) / 2, (HH.z0 + HH.z1 + 0.1) / 2, cmat, hhInfo);
+  box(g, 0.1, GR - HH.fondo, HH.z1 - HH.z0 - 0.1, HH.x1 - 0.05, (GR + HH.fondo) / 2, (HH.z0 + HH.z1 + 0.1) / 2, cmat, hhInfo);
+  box(g, HH.x1 - HH.x0, 0.08, HH.z1 - HH.z0, (HH.x0 + HH.x1) / 2, HH.fondo + 0.04, (HH.z0 + HH.z1) / 2, M('#77736a', { roughness: 1 }), hhInfo);
+  for (const [w, d, x, z] of [[0.8, 0.05, 6.45, 1.025], [0.05, 0.8, 6.075, 1.4], [0.05, 0.8, 6.825, 1.4]]) box(g, w, 0.04, d, x, GR - 0.0, z, M('#4b5257', { metalness: 0.6 }));
+  const tapaT = tex(256, 256, (c, w, h) => { c.fillStyle = '#3f4549'; c.fillRect(0, 0, w, h); c.strokeStyle = '#596166'; c.lineWidth = 5; for (let k = 16; k < w; k += 24) { c.beginPath(); c.moveTo(k, 8); c.lineTo(k, h - 8); c.stroke(); }
+    c.fillStyle = '#2b3033'; c.fillRect(30, 104, 196, 48); c.fillStyle = '#c9cfd2'; c.font = '700 19px Arial'; c.textAlign = 'center'; c.fillText('TELECOMUNICACIONES', 128, 135); });
+  const tapa = box(g, 0.72, 0.05, 0.72, 6.45, GR + 0.06, 0.5, [M('#3f4549'), M('#3f4549'), new THREE.MeshStandardMaterial({ map: tapaT, metalness: 0.5, roughness: 0.5 }), M('#3f4549'), M('#3f4549'), M('#3f4549')], { t: 'Tapa de la cámara (retirada)', d: 'Hierro dúctil con bisagra y candado. En la vista se retiró para ver el interior.' });
+  tapa.rotation.z = 0.06;
+  // --- ductos subterráneos 2 × 2" PVC (uno con la fibra y uno de reserva con guía) ---
+  const ductoInfo = { t: 'Ducto subterráneo 2 × 2" PVC', d: 'Dos ductos de 2" a 0,55 m de profundidad sobre cama de arena, con cinta de advertencia encima. Uno lleva los 3 feeder y el otro queda de reserva con guía de nailon.' };
+  tuboRuta(g, [[6.06, -0.85, 1.3], [3.8, -0.85, 1.3], [3.8, -0.4, 1.3], [3.8, 0.07, 1.3]], 0.031, pvc, ductoInfo, 0.2);
+  tuboRuta(g, [[6.06, -0.85, 1.46], [3.8, -0.85, 1.46], [3.8, -0.4, 1.46], [3.8, 0.07, 1.46]], 0.031, pvc, ductoInfo, 0.2);
+  const tapon = M('#c45f12'); cyl(g, 0.036, 0.036, 0.03, 3.8, 0.085, 1.46, tapon, { t: 'Ducto de reserva tapado', d: 'Tapón y guía de nailon para un cuarto cable (backbone F3).' });
+  const sello = cyl(g, 0.05, 0.05, 0.02, 3.8, 0.075, 1.3, M('#7d8487'), { t: 'Pasamuro de piso sellado', d: 'La fibra sube por el piso del cuarto: sello de espuma intumescente contra agua, gases y roedores.' });
+  for (const z of [1.3, 1.46]) { const s2 = cyl(g, 0.045, 0.045, 0.06, 4.16, -0.85, z, M('#6e757a', { metalness: 0.5 }), { t: 'Pasamuro en la viga de cimentación', d: 'Camisa de PVC sellada donde el ducto atraviesa la cimentación del nodo.' }); s2.rotation.z = Math.PI / 2; }
+  const arena = M('#d6c08a', { roughness: 1 });
+  box(g, 6.05 - 4.15, 0.12, 0.46, 5.1, -0.94, 1.38, arena, { t: 'Cama de arena', d: 'Arena lavada de 10 cm bajo los ductos y 10 cm por encima.' });
+  box(g, 7.6 - 6.85, 0.12, 0.4, 7.225, -0.94, 1.3, arena, null);
+  const cintaT = tex(640, 32, (c, w, h) => { c.fillStyle = '#f2c200'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8361f'; c.font = '700 19px Arial'; for (let x = 10; x < w; x += 320) c.fillText('¡PRECAUCIÓN! FIBRA ÓPTICA', x, 23); });
+  cintaT.wrapS = THREE.RepeatWrapping; cintaT.repeat.set(3, 1);
+  const cinta = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.15), new THREE.MeshStandardMaterial({ map: cintaT, side: THREE.DoubleSide, roughness: 0.6 }));
+  cinta.rotation.x = -Math.PI / 2; cinta.position.set(5.1, -0.62, 1.38); cinta.userData.info = { t: 'Cinta de advertencia', d: 'Cinta amarilla a 30 cm sobre los ductos: avisa de la fibra a quien excave.' }; pickables.push(cinta); g.add(cinta);
+  // relleno de la zanja (transparente para ver ductos)
+  const relleno = new THREE.MeshStandardMaterial({ color: '#c7ae7d', transparent: true, opacity: 0.22, depthWrite: false, roughness: 1 });
+  box(g, 6.05 - 4.15, GR - 0.02 + 1.0, 0.5, 5.1, (GR - 0.02 - 1.0) / 2, 1.35, relleno, null, false);
+  box(g, 7.6 - 6.85, GR + 1.0, 0.5, 7.225, (GR - 1.0) / 2, 1.35, relleno, null, false);
+  // --- caras del corte del terreno (capas) ---
+  const tA = capasTex('anden'), tP = capasTex('pasto'), tV = capasTex('via'), tZ = capasTex('zapata');
+  const yC = (GR - 1.4) / 2, hC = 1.1;
+  cara(g, 6.05 - 4.15, hC, 5.1, yC, 1.1, 0, tP, { t: 'Corte del terreno', d: 'Capa vegetal y suelo arcilloso. El corte es solo para la vista.' });
+  cara(g, 7.6 - 6.85, hC, 7.225, yC, 1.1, 0, tA, { t: 'Corte del andén', d: 'Placa de concreto de 10 cm sobre base granular de 20 cm.' });
+  cara(g, 3.65 - 1.1, hC, 7.6, yC, 2.375, -Math.PI / 2, tV, { t: 'Corte bajo el sardinel', d: 'Estructura de la vía: asfalto y base granular.' });
+  cara(g, 7.6 - 4.15, hC, 5.875, yC, 3.65, Math.PI, tA, null);
+  cara(g, 3.65 - 1.1, 1.0, 4.152, -0.9, 2.375, Math.PI / 2, tZ, { t: 'Cimentación del nodo', d: 'Viga de cimentación en concreto; el ducto la atraviesa con un pasamuro sellado.' });
+  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(7.6 - 4.15, 3.65 - 1.1), M('#6a4d33', { roughness: 1 })); fondo.rotation.x = -Math.PI / 2; fondo.position.set(5.875, -1.4, 2.375); fondo.receiveShadow = true; g.add(fondo);
+  box(g, 0.02, 0.4, 3.65 - 1.1, 4.16, -0.2, 2.375, conc, null, false);
+  // tapa del corte (se ve en "Edificio cerrado"; transparente en "Muros transparentes")
+  const tapaPasto = new THREE.MeshStandardMaterial({ color: '#6f8d4c', roughness: 1, transparent: true, opacity: 1 }), tapaAnden = new THREE.MeshStandardMaterial({ color: '#b9b6ad', roughness: 0.9, transparent: true, opacity: 1 });
+  wallMats.push(tapaPasto, tapaAnden);
+  for (const [x0, x1, z0, z1, m, top] of [[4.15, 6.05, 1.1, 3.65, tapaPasto, GR - 0.02], [6.05, 7.6, 1.8, 3.65, tapaAnden, GR], [6.85, 7.6, 1.1, 1.8, tapaAnden, GR]]) { const s = suelo(g, x0, x1, z0, z1, top, 0.1, m); shell.frente.push(s); }
+  // ---------- dentro: escalerilla vertical + bandeja en L a +2,40 ----------
+  const esc = { x: 3.93, z0: 1.22, z1: 1.52 };
+  for (const z of [esc.z0, esc.z1]) box(g, 0.05, 2.3, 0.025, esc.x, 1.25, z, gal);
+  for (let y = 0.3; y < 2.4; y += 0.3) box(g, 0.03, 0.025, esc.z1 - esc.z0, esc.x, y, (esc.z0 + esc.z1) / 2, gal, y < 0.4 ? { t: 'Escalerilla vertical', d: 'Sube los feeder desde el pasamuro del piso hasta la bandeja a +2,40 m, amarrados con velcro cada 30 cm.' } : null);
+  const bandeja = { t: 'Bandeja escalerilla 300 mm', d: 'A +2,40 m, en L: baja por la escalerilla y lleva la fibra hasta el techo del rack R1. Fibra y potencia van por compartimentos separados.' };
+  box(g, 2.3, 0.06, 0.02, 2.75, 2.4, 0.1, gal); box(g, 2.0, 0.06, 0.02, 2.6, 2.4, 0.4, gal, bandeja);
+  for (let x = 1.65; x < 3.9; x += 0.3) box(g, 0.03, 0.02, 0.3, x, 2.38, 0.25, gal);
+  box(g, 0.02, 0.06, 1.5, 3.6, 2.4, 0.85, gal); box(g, 0.02, 0.06, 1.5, 3.9, 2.4, 0.85, gal, bandeja);
+  for (let z = 0.25; z < 1.6; z += 0.3) box(g, 0.3, 0.02, 0.03, 3.75, 2.38, z, gal);
+  for (const [x, z] of [[2.2, 0.25], [3.3, 0.25], [3.75, 0.9]]) cyl(g, 0.006, 0.006, 0.4, x, 2.6, z, gal, null, 6);
+  tuboRuta(g, [[1.85, 2.4, 0.4], [1.82, 2.25, 0.42], [1.78, 2.05, 0.46]], 0.015, M('#2b3034'), { t: 'Bajada a rack (cascada)', d: 'Radio de curvatura controlado al pasar de la bandeja al techo del rack.' });
+  // aire acondicionado
+  const aa = new THREE.MeshStandardMaterial({ map: tex(400, 120, (c, w, h) => { c.fillStyle = '#f7f8f8'; c.fillRect(0, 0, w, h); c.fillStyle = '#dfe3e5'; for (let y = 80; y < 112; y += 8) c.fillRect(20, y, w - 40, 3); c.fillStyle = '#9fb0b8'; c.fillRect(300, 20, 60, 14); }), roughness: 0.4 });
+  const wm = M('#f4f5f5', { roughness: 0.4 }); const aaU = box(g, 0.22, 0.3, 0.9, 0.11, 2.25, 1.09, [aa, wm, wm, wm, wm, wm], { t: 'Aire acondicionado split inverter', d: '12.000 BTU, ajustado a 24 °C, con reinicio automático después de un corte.' });
+  aaU.material[0] = aa;
+  box(g, 0.32, 0.6, 0.75, -0.42, -0.05, 1.1, M('#e9ecec'), { t: 'Unidad condensadora', d: 'Exterior, sobre una base, a la sombra del muro.' });
+  const grill = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), M('#3a3f44')); grill.position.set(-0.585, -0.05, 1.1); grill.rotation.y = -Math.PI / 2; g.add(grill);
+  // tablero eléctrico
+  const tg = new THREE.MeshStandardMaterial({ map: tex(260, 320, (c, w, h) => { c.fillStyle = '#c4c9cc'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8ebec'; c.fillRect(20, 40, w - 40, h - 70);
+    for (let i = 0; i < 12; i++) { c.fillStyle = '#1e2124'; c.fillRect(34 + (i % 6) * 32, 70 + Math.floor(i / 6) * 110, 22, 60); c.fillStyle = '#d0d4d6'; c.fillRect(38 + (i % 6) * 32, 84 + Math.floor(i / 6) * 110, 14, 18); }
+    c.fillStyle = '#f2c200'; c.beginPath(); c.moveTo(w / 2, 6); c.lineTo(w / 2 + 16, 32); c.lineTo(w / 2 - 16, 32); c.fill(); c.font = '700 22px Arial'; c.fillStyle = '#17231F'; c.fillText('TGD', 24, 30); }), roughness: 0.5, metalness: 0.3 });
+  const tgm = M('#c4c9cc', { metalness: 0.3 }); box(g, 0.14, 0.8, 0.65, 0.07, 1.4, 2.52, [tg, tgm, tgm, tgm, tgm, tgm], { t: 'Tablero eléctrico TGD', d: '12 circuitos, interruptor general 2×40 A y DPS Tipo 1+2. Preparado para la transferencia automática del generador en F2.' });
+  // tierra
+  box(g, 0.5, 0.1, 0.03, 3.25, 0.45, 0.035, M('#b87333', { metalness: 0.8, roughness: 0.3 }), { t: 'Barra principal de tierra (TMGB)', d: 'Cobre de 10 × 100 × 400 mm. Se conectan el rack, la bandeja, el DPS, el negativo del rectificador y el poste. Resistencia de 5 Ω o menos.' });
+  for (const x of [3.05, 3.45]) cyl(g, 0.012, 0.012, 0.03, x, 0.45, 0.012, M('#d8d2c0'), null, 8).rotation.x = Math.PI / 2;
+  tube(g, [[3.02, 0.45, 0.06], [2.95, 0.03, 0.2], [2.25, 0.03, 0.3], [2.1, 0.08, 0.45]], 0.006, '#2e8b4e', { t: 'Conductor de tierra 6 AWG', d: 'Del rack R1 a la barra TMGB.' });
+  // seguridad y dotación
+  cyl(g, 0.075, 0.075, 0.5, 1.45, 0.45, 3.38, M('#c8361f', { roughness: 0.35 }), { t: 'Extintor de agente limpio', d: 'HCFC-123 de 3,7 kg, apto para equipos electrónicos energizados.' });
+  cyl(g, 0.06, 0.07, 0.04, 2.0, 2.78, 2.2, M('#f4f4f2'), { t: 'Detector de humo', d: 'Fotoeléctrico, conectado al monitoreo Zabbix.' }).userData.ceiling = true;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M('#20262b', { roughness: 0.2 })); dome.rotation.x = Math.PI; dome.position.set(0.15, 2.78, 0.15); dome.userData.info = { t: 'Cámara IP domo', d: 'Graba el acceso y el frente del rack.' }; pickables.push(dome); g.add(dome);
+  for (const z of [1.0, 2.4]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); l.rotation.x = Math.PI / 2; l.position.set(2.0, 2.79, z); g.add(l); shell.techo.push(l);
+    const pl = new THREE.PointLight(0xfff6e8, 0.55, 6, 2); pl.position.set(2.0, 2.6, z); g.add(pl); }
+  box(g, 0.3, 0.08, 0.06, 0.75, 2.25, 3.44, M('#f4f4f2'), { t: 'Lámpara de emergencia', d: 'Autonomía de 3 horas.' });
+  const wood = M('#8b6a4a', { roughness: 0.7 }); box(g, 1.2, 0.04, 0.6, 3.3, 0.75, 3.1, wood, { t: 'Mesa de trabajo', d: '1,20 × 0,60 m para el técnico: portátil de consola, microscopio de inspección y kit de limpieza.' });
+  for (const [x, z] of [[2.75, 2.85], [3.85, 2.85], [2.75, 3.35], [3.85, 3.35]]) box(g, 0.04, 0.73, 0.04, x, 0.365, z, neg);
+  box(g, 0.34, 0.02, 0.24, 3.0, 0.78, 3.05, M('#2b2f33', { metalness: 0.4 }), { t: 'Portátil de consola', d: 'Acceso de emergencia por puerto de consola a la OLT y al router.' });
+  box(g, 0.33, 0.22, 0.01, 3.0, 0.9, 2.94, new THREE.MeshBasicMaterial({ color: '#1f4f75' }));
+  box(g, 0.25, 0.2, 0.32, 3.6, 0.87, 3.05, M('#e4e6e7'), { t: 'Fusionadora y OTDR', d: 'Herramienta de planta externa de la cuadrilla.' });
+  // generador F2 (patio posterior)
+  const gen = box(g, 1.1, 0.9, 0.6, 1.3, 0.05, -1.0, new THREE.MeshStandardMaterial({ color: '#2f7d4e', transparent: true, opacity: 0.55 }), { t: 'Generador diésel 5 kVA (Fase 2)', d: 'Cabina insonorizada, tanque para 24 horas y transferencia automática.' });
+  gen.add(new THREE.LineSegments(new THREE.EdgesGeometry(gen.geometry), new THREE.LineBasicMaterial({ color: 0x2f7d4e })));
+  // ---------- etiquetas del recorrido de la fibra ----------
+  const et = (t, x, y, z, h = 0.24) => { const s = sprite(t, x, y, z, h, g, { size: 48, color: '#ffffff', bg: 'rgba(200,54,31,.92)' }); NODO_LABELS.push(s); return s; };
+  et('Llega fibra aérea · 3 feeder ADSS', NP.x - 0.2, 8.3, -7, 0.32);
+  et('Reserva 20 m', RC.x - 0.75, RC.y + 0.1, NP.z - 0.2);
+  et('Bajante galvanizado 3"', NP.x + 0.5, 2.1, RZ + 0.15);
+  et('Cámara de paso', 6.45, 0.08, 1.55, 0.2);
+  et('Ducto subterráneo 2×2" PVC', 5.35, -0.3, 1.95, 0.18);
+  et('Entrada al nodo', 4.75, -1.15, 1.75, 0.16);
+  et('Sube por el piso', 3.7, 0.95, 1.42, 0.1);
+  et('Bandeja', 2.9, 2.62, 0.25, 0.1);
+  et('ODF', 1.42, 1.43, 1.4, 0.08);
+}
+
+// ---------- recorrido guiado del nodo ----------
+const NODO_LABELS = [];
+const NODO_TOUR = [
+  { id: 'calle', titulo: 'La calle y el poste', texto: 'La fibra del barrio llega por el aire sobre la carrera, en los postes de concreto del operador de red, 1,8 m por debajo de la media tensión.', pos: [17, 4.2, 15], tgt: [5.0, 3.2, 0.8], walls: 'corte' },
+  { id: 'baja', titulo: 'La fibra baja por el poste', texto: 'En el poste CAR-P0105 los 3 feeder quedan retenidos a 7,7 m, dejan 20 m de reserva en la cruz y bajan por un tubo galvanizado de 3" con capacete.', pos: [4.3, 5.4, 6.0], tgt: [7.0, 4.4, 0.8], walls: 'corte' },
+  { id: 'camara', titulo: 'Cámara de paso y ducto', texto: 'Del poste la fibra entra por tierra a la cámara de paso CP-01 y sigue por 2 ductos PVC de 2" a 0,55 m de profundidad, sobre arena y con cinta de advertencia.', pos: [6.3, 1.3, 4.6], tgt: [5.8, -0.85, 1.35], walls: 'corte' },
+  { id: 'entra', titulo: 'La fibra entra al nodo', texto: 'El ducto atraviesa la cimentación con un pasamuro sellado y sube por el piso del cuarto técnico: ningún cable cruza la fachada.', pos: [6.5, 1.0, 3.5], tgt: [3.9, -0.3, 1.3], walls: 'corte' },
+  { id: 'puerta', titulo: 'Ingreso al nodo', texto: 'Puerta metálica con lector de tarjeta: cada apertura queda registrada y la cámara graba el acceso.', pos: [2.4, 1.35, 7.5], tgt: [1.35, 1.05, 3.5], walls: 'cerrado' },
+  { id: 'adentro', titulo: 'Al entrar', texto: 'Cuarto técnico de 4,0 × 3,5 m: rack R1 de 42U al frente, bandeja de fibra arriba, tablero y aire a la izquierda.', pos: [0.75, 1.6, 3.35], tgt: [2.3, 1.15, 0.9], walls: 'cerrado' },
+  { id: 'bandeja', titulo: 'Escalerilla y bandeja', texto: 'Los feeder suben por la escalerilla vertical, recorren la bandeja a +2,40 m y bajan en cascada al techo del rack.', pos: [1.6, 2.5, 3.1], tgt: [3.5, 1.3, 0.8], walls: 'corte' },
+  { id: 'odf', titulo: 'ODF', texto: 'Cada feeder termina en su ODF (48, 24 y 12 hilos SC/APC) con bandeja de fusión; de ahí salen los patch cords a la OLT.', pos: [1.75, 1.6, 2.05], tgt: [1.88, 1.42, 1.36], walls: 'corte' },
+  { id: 'olt', titulo: 'OLT y patch cords', texto: 'OLT Huawei MA5800-X2 con tarjeta GPHF de 16 puertos GPON clase C+. Los patch cords amarillos unen cada hilo con su puerto PON.', pos: [2.2, 1.15, 2.0], tgt: [1.9, 0.95, 1.36], walls: 'corte' },
+  { id: 'core', titulo: 'Switch, BNG y servidor', texto: 'Switch MikroTik CRS326 de agregación 10G, router BNG CCR2116 (PPPoE, CGNAT, IPv6) y servidor con RADIUS prepago, DNS y monitoreo.', pos: [1.6, 1.3, 2.0], tgt: [1.9, 1.15, 1.36], walls: 'corte' },
+  { id: 'energia', titulo: 'Energía y baterías', texto: 'Rectificador 48 V DC N+1 y batería LiFePO4 de 4,8 kWh: unas 15 horas de autonomía en la Fase 1.', pos: [2.1, 0.55, 2.2], tgt: [1.9, 0.32, 1.36], walls: 'corte' },
+  { id: 'tablero', titulo: 'Tablero, aire y tierra', texto: 'Tablero con DPS, aire inverter de 12.000 BTU a 24 °C y barra de tierra TMGB de 5 Ω o menos para todo el sitio.', pos: [3.4, 1.75, 3.1], tgt: [0.9, 1.0, 0.9], walls: 'corte' },
+];
+const NODO_VIEWS = NODO_TOUR.map(s => [s.titulo, s.pos, s.tgt]);   // mismo formato que VIEWS.nodo
+
+// ===== 40_ciudad.js =====
+// =====================================================================
+//         REGIÓN DE URABÁ Y CIUDADES (Carepa, Apartadó) EN 3D
+//  Origen: nodo de Carepa. x = este, z = sur. Metros.
+// =====================================================================
+const red = new THREE.Group(); red.visible = false; scene.add(red);
+const TOWNS = {};                       // carepa / apartado -> {d, g, capas}
+let D = null;                           // ciudad activa (datos)
+// Norma de colores de la planta externa (igual en 2D y 3D)
+const NORMA = {
+  troncal: { c: '#E5484D', n: 'Troncal Carepa–Apartadó', w: 4.5 },
+  feeder: { c: '#2F7FF0', n: 'Feeder (alimentador)', w: 3.4 },
+  dist: { c: '#16A36B', n: 'Distribución', w: 2.4 },
+  drop: { c: '#F5A524', n: 'Acometida (drop)', w: 1.2 },
+};
+const H = { mt: 9.75, feeder: 7.7, dist: 7.35, nap: 6.2 };   // alturas reales en el poste (m)
+const lineMats = [];
+function fatLines(pos, color, width, opts = {}) {
+  const g = new THREE.LineSegmentsGeometry(); g.setPositions(pos);
+  const m = new THREE.LineMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), linewidth: width, transparent: true, opacity: opts.op ?? 1, depthTest: opts.depth ?? true });
+  m.resolution.set(stage.clientWidth || innerWidth, stage.clientHeight || innerHeight); lineMats.push(m); const l = new THREE.LineSegments2(g, m); l.computeLineDistances(); l.renderOrder = opts.order || 2; return l; }
+function addFat(parent, pos, key, opts = {}) { if (!pos.length) return null; const l = fatLines(pos, NORMA[key].c, NORMA[key].w * (opts.k || 1), opts); l.userData.norma = key; parent.add(l); return l; }
+// polilínea -> segmentos
+function segsOf(g, y, out) { for (let i = 0; i < g.length - 2; i += 2) out.push(g[i], y, g[i + 1], g[i + 2], y, g[i + 3]); return out; }
+let seedR = 7; const rnd = () => (seedR = (seedR * 16807) % 2147483647) / 2147483647;
+const dm = new THREE.Object3D(); const cc = new THREE.Color();
+
+// colores de cada etapa (cajas NAP) y texturas de íconos
+const NAP_PTS = [];
+const ETAPA_COL = { carepa: ['#16A36B', '#8E44D6'], apartado: ['#E8890C', '#D6336C'] };
+const ICONO = { _c: {},
+  nap(col) { return this._c['n' + col] || (this._c['n' + col] = tex(64, 64, (g, w, h) => { g.translate(32, 32); g.rotate(Math.PI / 4); g.fillStyle = '#ffffff'; g.fillRect(-19, -19, 38, 38); g.fillStyle = col; g.fillRect(-14, -14, 28, 28); })); },
+  cierre() { return this._c.c || (this._c.c = tex(64, 64, (g) => { g.beginPath(); g.arc(32, 32, 27, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.beginPath(); g.arc(32, 32, 21, 0, 7); g.fillStyle = '#2F7FF0'; g.fill(); g.fillStyle = '#fff'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('C', 32, 40); })); } };
+// ------------------------------- región -------------------------------
+const region = new THREE.Group(); red.add(region);
+function buildRegion(Rg, troncal, V) {
+  const landM = M('#6f8f4e', { roughness: 1 });
+  const g0 = new THREE.Mesh(new THREE.PlaneGeometry(400000, 400000), landM); g0.rotation.x = -Math.PI / 2; g0.position.y = -0.8; region.add(g0);
+  const poly = (r, y, mat) => { const sh = new THREE.Shape(); for (let i = 0; i < r.length; i += 2) i ? sh.lineTo(r[i], -r[i + 1]) : sh.moveTo(r[i], -r[i + 1]);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat); m.rotation.x = -Math.PI / 2; m.position.y = y; region.add(m); return m; };
+  if (Rg) {
+    const seaM = M('#2a6f97', { roughness: 0.35, metalness: 0.1 }); for (const r of Rg.mar || []) poly(r, -0.7, seaM); for (const r of Rg.islas || []) poly(r, -0.65, landM);
+    const cm = M('#5a8a3c', { roughness: 1 }); for (const r of Rg.cultivos || []) poly(r, -0.6, cm);
+    const am = M('#4f8fc0', { roughness: 0.4 }); for (const r of Rg.agua || []) poly(r, -0.55, am);
+    { const p = []; for (const r of Rg.rios || []) segsOf(r.g, -0.3, p); region.add(fatLines(p, '#4f9fd6', 1.8)); }
+    { const p = []; for (const r of Rg.costa || []) segsOf(r.g || r, -0.3, p); if (p.length) region.add(fatLines(p, '#cfe6f2', 1.4, { op: 0.8 })); }
+    if (!V) { const p = []; for (const r of Rg.vias || []) segsOf(r.g, -0.25, p); const l = fatLines(p, '#f3e3b0', 2.2); region.add(l); }
+    { const p = []; for (const mu of Rg.municipios || []) for (const r of mu.r) { segsOf(r, 0, p); const j = r.length - 2; p.push(r[j], 0, r[j + 1], r[0], 0, r[1]); }
+      const l = fatLines(p, '#ffffff', 1.4, { op: 0.6 }); l.material.dashed = true; l.material.dashSize = 300; l.material.gapSize = 220; l.material.defines.USE_DASH = ''; l.material.needsUpdate = true; region.add(l);
+      for (const mu of Rg.municipios || []) { const r = mu.r[0]; let cx = 0, cz = 0; for (let i = 0; i < r.length; i += 2) { cx += r[i]; cz += r[i + 1]; } cx /= r.length / 2; cz /= r.length / 2;
+        if (/carepa/i.test(mu.n)) cz += 6000; if (/apartad/i.test(mu.n)) cz -= 3000;
+        const s = label2(mu.n.toUpperCase(), 'Municipio', '#ffffff', { size: 44, bg: 'rgba(14,22,28,.5)' }); s.scale.set(0.028 * s.userData.aspect, 0.028, 1); s.position.set(cx, 300, cz); s.userData.regLabel = 1; region.add(s); } }
+    if (!V) for (const l of Rg.lugares || []) { if (!['town', 'village', 'city'].includes(l.t) || /carepa|apartad/i.test(l.n)) continue;
+      const s = label2(l.n, l.t === 'village' ? 'Corregimiento' : 'Población', '#cfd8dc', { size: 38, bg: 'rgba(14,22,28,.55)' }); s.scale.set(0.022 * s.userData.aspect, 0.022, 1); s.position.set(l.p[0], 150, l.p[1]); s.userData.regLabel = 1; region.add(s); }
+  }
+  if (V) buildVias(V);
+  // troncal de fibra Carepa–Apartadó (ya tendida): brilla en la vista regional
+  if (troncal) { const p = segsOf(troncal.g, H.feeder, []); const l = addFat(region, p, 'troncal', { k: 1.1, order: 6 }); l.userData.regOnly = 0;
+    const mid = troncal.g.length / 2 | 0; const s = label2('Fibra troncal tendida', `${(troncal.largo / 1000).toFixed(1).replace('.', ',')} km · ADSS 48 hilos por la Troncal`, NORMA.troncal.c, { size: 46 });
+    s.scale.set(0.03 * s.userData.aspect, 0.03, 1); s.center.set(-0.05, 0.5); s.position.set(troncal.g[mid & ~1] + 250, 200, troncal.g[(mid & ~1) + 1]); s.userData.regLabel = 1; region.add(s); }
+}
+// ---- mapa vial completo del Eje Bananero (OSM) y marcos de cobertura de nuestra red ----
+const HLAB = [];   // etiquetas que se muestran según la altura de la cámara: {o, hmin, hmax}
+function buildVias(V) {
+  const C = V.clases;
+  const flat = (list, y) => { const p = []; for (const g of list) segsOf(g, y, p); return p; };
+  const basic = (list, color, y, dashed) => { const p = flat(list, y); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    const m = dashed ? new THREE.LineDashedMaterial({ color, dashSize: 14, gapSize: 10 }) : new THREE.LineBasicMaterial({ color }); const l = new THREE.LineSegments(geo, m); if (dashed) l.computeLineDistances(); region.add(l); return l; };
+  basic(C.rural || [], '#eadcae', 0.02, true); basic(C.servicio || [], '#eeeae0', 0.02); basic(C.local || [], '#ffffff', 0.03);
+  region.add(fatLines(flat(C.principal || [], 0.05), '#f4e7c0', 2.4)); region.add(fatLines(flat(C.troncal || [], 0.06), '#f6cf6e', 3.6));
+  for (const e of V.nombres || []) { const s = label2(e.n, 'Vía', '#f6cf6e', { size: 36, bg: 'rgba(40,34,18,.62)' }); s.scale.set(0.02 * s.userData.aspect, 0.02, 1); s.position.set(e.p[0], 60, e.p[1]); region.add(s); HLAB.push({ o: s, hmin: 500, hmax: 9000 }); }
+  const sub = { city: 'Cabecera municipal', town: 'Cabecera / corregimiento', village: 'Corregimiento', hamlet: 'Vereda', suburb: 'Sector', neighbourhood: 'Barrio', locality: 'Lugar' };
+  for (const l of V.lugares || []) { if (/^(carepa|apartad[oó])$/i.test(l.n)) continue; const big = ['city', 'town', 'village'].includes(l.t); if (['suburb', 'neighbourhood'].includes(l.t)) continue;
+    const s = label2(l.n, sub[l.t] || '', big ? '#ffffff' : '#cfd8dc', { size: big ? 42 : 32, bg: 'rgba(14,22,28,.55)' }); const k = big ? 0.026 : 0.02; s.scale.set(k * s.userData.aspect, k, 1); s.position.set(l.p[0], 80, l.p[1]); region.add(s);
+    HLAB.push({ o: s, hmin: big ? 1500 : 1200, hmax: big ? 120000 : 14000 }); }
+  // marcos de la zona donde va nuestra red (por etapa)
+  const colCob = { 'carepa:F1': '#16A36B', 'carepa:F2': '#8E44D6', 'apartado:F3B': '#E8890C' };
+  for (const c of V.cobertura || []) { const r = c.r; const p = []; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; p.push(r[i], 1.5, r[i + 1], r[j], 1.5, r[j + 1]); }
+    const col = colCob[c.t + ':' + c.f[c.f.length - 1]] || '#E5484D'; const l = fatLines(p, col, 3.2, { op: 0.95 }); l.material.dashed = true; l.material.dashSize = 40; l.material.gapSize = 22; l.material.defines.USE_DASH = ''; l.material.needsUpdate = true; region.add(l);
+    const bot = c.f.length === 1; let top = 0; for (let i = 1; i < r.length; i += 2) if (bot ? r[i] > r[top + 1] : r[i] < r[top + 1]) top = i - 1;
+    const s = label2(c.n, 'Zona donde va nuestra red', col, { size: 40 }); s.scale.set(0.024 * s.userData.aspect, 0.024, 1); s.center.set(0.5, bot ? 1.2 : -0.2); s.position.set(r[top], 30, r[top + 1]); region.add(s); HLAB.push({ o: s, hmin: 700, hmax: 26000 }); }
+}
+// marcadores de ciudad en la región
+const townPins = [];
+function townPin(code, x, z, title, sub, color) { const s = label2(title, sub, color, { size: 64 }); s.scale.set(0.05 * s.userData.aspect, 0.05, 1); s.center.set(0.5, -0.4);
+  s.position.set(x, 40, z); s.userData.info = { kind: 'ciudad', code }; s.userData.regLabel = 1; pickables.push(s); region.add(s); townPins.push(s);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(420, 520, 64), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(x, 12, z); ring.userData.pulse = 1; ring.userData.regLabel = 1; region.add(ring); PULSE.push(ring); return s; }
+
+// ------------------------------- ciudad -------------------------------
+function buildTown(d) {
+  const g = new THREE.Group(); g.userData.code = d.codigo; red.add(g);
+  const capas = { base: new THREE.Group(), casas: new THREE.Group(), barrios: new THREE.Group(), nombres: new THREE.Group(), fases: d.fases.map(() => new THREE.Group()), tec: d.fases.map(() => new THREE.Group()), etiquetas: new THREE.Group() };
+  for (const k of ['base', 'casas', 'barrios', 'nombres', 'etiquetas']) g.add(capas[k]); capas.fases.forEach(x => g.add(x)); capas.tec.forEach(x => g.add(x));
+  // extensión de la ciudad
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of d.predios) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+  d.bb = [x0, z0, x1, z1]; d.centro = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const urb = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 500, z1 - z0 + 500), M('#76905a', { roughness: 1 })); urb.rotation.x = -Math.PI / 2; urb.position.set(d.centro[0], -0.1, d.centro[1]); urb.receiveShadow = true; capas.base.add(urb);
+  // ---- vías: andén + calzada + línea central ----
+  const W = { troncal: 12, principal: 9, local: 7, sendero: 2, rio: 18, agua: 4 };
+  const buckets = {}; const add = (key, x1, z1, x2, z2, w, y, ext = 0.35) => { const b = buckets[key] || (buckets[key] = { p: [], i: [] }); const L = Math.hypot(x2 - x1, z2 - z1) || 1;
+    const nx = -(z2 - z1) / L * w / 2, nz = (x2 - x1) / L * w / 2, ex = (x2 - x1) / L * w * ext, ez = (z2 - z1) / L * w * ext; const o = b.p.length / 3;
+    b.p.push(x1 - ex + nx, y, z1 - ez + nz, x1 - ex - nx, y, z1 - ez - nz, x2 + ex + nx, y, z2 + ez + nz, x2 + ex - nx, y, z2 + ez - nz); b.i.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); };
+  const linea = [];
+  for (const c of d.calles) {
+    if (c.c === 'parque') { const sh = new THREE.Shape(); for (let i = 0; i < c.g.length; i += 2) i ? sh.lineTo(c.g[i], -c.g[i + 1]) : sh.moveTo(c.g[i], -c.g[i + 1]);
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), M('#7fae5b', { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; capas.base.add(m); continue; }
+    const w = W[c.c] || 6; const agua = c.c === 'rio' || c.c === 'agua';
+    for (let i = 0; i < c.g.length - 2; i += 2) { const a = [c.g[i], c.g[i + 1], c.g[i + 2], c.g[i + 3]];
+      if (agua) add('agua', ...a, w, 0.02); else if (c.c === 'sendero') add('sendero', ...a, w, 0.03);
+      else { add('anden', ...a, w + 3.4, 0.02, 0.5); add('via', ...a, w, 0.04);
+        if (c.c !== 'local' && Math.hypot(a[2] - a[0], a[3] - a[1]) > 8) { const L = Math.hypot(a[2] - a[0], a[3] - a[1]); for (let s = 2; s < L - 3; s += 6) { const t0 = s / L, t1 = Math.min(1, (s + 3) / L);
+          linea.push(a[0] + (a[2] - a[0]) * t0, 0.06, a[1] + (a[3] - a[1]) * t0, a[0] + (a[2] - a[0]) * t1, 0.06, a[1] + (a[3] - a[1]) * t1); } } } } }
+  const col = { via: '#3d4144', agua: '#5d8fb8', sendero: '#a89f86', anden: '#b9b5aa' };
+  for (const k in buckets) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(buckets[k].p, 3)); geo.setIndex(buckets[k].i); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, M(col[k], { roughness: k === 'agua' ? 0.3 : 0.95, side: THREE.DoubleSide })); m.receiveShadow = true; capas.base.add(m); }
+  if (linea.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(linea, 3)); capas.base.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#f1d36b' }))); }
+  // ---- nombres de calles pintados en la vía ----
+  const seen = {};
+  for (const c of d.calles) { if (!c.n || !['local', 'principal', 'troncal'].includes(c.c)) continue;
+    let best = 0, bi = 0; for (let i = 0; i < c.g.length - 2; i += 2) { const l = Math.hypot(c.g[i + 2] - c.g[i], c.g[i + 3] - c.g[i + 1]); if (l > best) { best = l; bi = i; } }
+    if (best < 40) continue; const mx = (c.g[bi] + c.g[bi + 2]) / 2, mz = (c.g[bi + 1] + c.g[bi + 3]) / 2;
+    const k = c.n; if (seen[k] && seen[k].some(p => Math.hypot(p[0] - mx, p[1] - mz) < 260)) continue; (seen[k] = seen[k] || []).push([mx, mz]);
+    const name = c.n.split(' (')[0]; const lab = label(name, 52, '#ffffff', 'rgba(0,0,0,0)');
+    const ln = new THREE.Mesh(new THREE.PlaneGeometry(3.6 * lab.userData.aspect, 3.6), new THREE.MeshBasicMaterial({ map: lab.material.map, transparent: true, depthWrite: false, opacity: c.e ? 0.85 : 1 }));
+    let a = Math.atan2(c.g[bi + 3] - c.g[bi + 1], c.g[bi + 2] - c.g[bi]); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI;
+    ln.rotation.order = 'YXZ'; ln.rotation.y = -a; ln.rotation.x = -Math.PI / 2; ln.position.set(mx, 0.07, mz); capas.nombres.add(ln); }
+  // ---- casas (volumen por predio) y árboles ----
+  const pal = ['#F2F1ED', '#EAE9E4', '#E2E1DB', '#F7F7F5', '#DCDBD5'];   // casas en tonos neutros (sin color) para que resalte la red
+  const n = d.predios.length;
+  const fachada = tex(256, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#dcdcdc'; c.fillRect(0, h - 16, w, 16);
+    c.fillStyle = '#6b4a32'; c.fillRect(104, 120, 48, 136); c.fillStyle = '#3e4a54'; for (const [x, y] of [[24, 120], [176, 120], [24, 26], [176, 26], [104, 26]]) c.fillRect(x, y, x === 104 ? 48 : 56, 52);
+    c.strokeStyle = '#ffffff'; c.lineWidth = 4; for (const [x, y] of [[24, 120], [176, 120], [24, 26], [176, 26]]) { c.beginPath(); c.moveTo(x + 28, y); c.lineTo(x + 28, y + 52); c.stroke(); } });
+  // ---- edificaciones reales (OSM + Microsoft Building Footprints) ----
+  const ED = (d.edif || []).filter(b => b.g && b.g.length >= 6); const egrid = new Map(); const ek = (x, z) => Math.floor(x / 30) + ',' + Math.floor(z / 30);
+  if (ED.length) { const pos = [], nor = [], uv = [], col = [];
+    ED.forEach((b, bi) => { let g = b.g; let A = 0; for (let i = 0; i < g.length; i += 2) { const j = (i + 2) % g.length; A += g[i] * g[j + 1] - g[j] * g[i + 1]; }
+      if (A < 0) { const r = []; for (let i = g.length - 2; i >= 0; i -= 2) r.push(g[i], g[i + 1]); g = b.g = r; }
+      let bx0 = 1e9, bz0 = 1e9, bx1 = -1e9, bz1 = -1e9; for (let i = 0; i < g.length; i += 2) { bx0 = Math.min(bx0, g[i]); bx1 = Math.max(bx1, g[i]); bz0 = Math.min(bz0, g[i + 1]); bz1 = Math.max(bz1, g[i + 1]); }
+      b.bb = [bx0, bz0, bx1, bz1]; for (let x = Math.floor(bx0 / 30); x <= Math.floor(bx1 / 30); x++) for (let z = Math.floor(bz0 / 30); z <= Math.floor(bz1 / 30); z++) { const k = x + ',' + z; (egrid.get(k) || egrid.set(k, []).get(k)).push(bi); }
+      const area = Math.abs(A) / 2; const h = b.h || (b.lv ? b.lv * 3 : (area > 2500 ? 7 : area > 350 ? 3.4 + (rnd() < 0.2 ? 2.8 : 0) : rnd() < 0.27 ? 6.0 : 3.2)); b.H = h;
+      cc.set(pal[Math.floor(rnd() * pal.length)]).convertSRGBToLinear(); const rc = new THREE.Color(['#A3A8AB', '#979DA0', '#B0B4B6'][Math.floor(rnd() * 3)]).convertSRGBToLinear();
+      for (let i = 0; i < g.length; i += 2) { const j = (i + 2) % g.length; const x1 = g[i], z1 = g[i + 1], x2 = g[j], z2 = g[j + 1]; const L = Math.hypot(x2 - x1, z2 - z1) || 1; const nx = (z2 - z1) / L, nz = -(x2 - x1) / L;
+        // muro (dos triángulos), mirando hacia afuera
+        pos.push(x1, 0, z1, x2, 0, z2, x2, h, z2, x1, 0, z1, x2, h, z2, x1, h, z1); for (let k = 0; k < 6; k++) { nor.push(nx, 0, nz); col.push(cc.r, cc.g, cc.b); }
+        const u = Math.max(1, Math.round(L / 7)), v = Math.max(0.5, h / 6.0); uv.push(0, 0, u, 0, u, v, 0, 0, u, v, 0, v); }
+      const ct = []; for (let i = 0; i < g.length; i += 2) ct.push(new THREE.Vector2(g[i], g[i + 1]));
+      for (const t of THREE.ShapeUtils.triangulateShape(ct, [])) { for (const k of [t[0], t[2], t[1]]) { pos.push(ct[k].x, h, ct[k].y); nor.push(0, 1, 0); uv.push(0.02, 0.02); col.push(rc.r, rc.g, rc.b); } } });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const ftx = fachada.clone(); ftx.wrapS = ftx.wrapT = THREE.RepeatWrapping; ftx.needsUpdate = true;
+    const em = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: ftx, roughness: 0.85, side: THREE.DoubleSide })); em.castShadow = true; em.receiveShadow = true; em.userData.kind = 'edif'; capas.casas.add(em); }
+  const inPoly = (g, x, z) => { let c = false; for (let i = 0, j = g.length - 2; i < g.length; j = i, i += 2) { if (((g[i + 1] > z) !== (g[j + 1] > z)) && (x < (g[j] - g[i]) * (z - g[i + 1]) / (g[j + 1] - g[i + 1]) + g[i])) c = !c; } return c; };
+  const edifEn = (x, z) => { for (const bi of egrid.get(ek(x, z)) || []) { const b = ED[bi]; if (x >= b.bb[0] - 1 && x <= b.bb[2] + 1 && z >= b.bb[1] - 1 && z <= b.bb[3] + 1 && inPoly(b.g, x, z)) return b; } return null; };
+  const bordeHacia = (b, x, z) => { let best = 1e9, q = null; const g = b.g; for (let i = 0; i < g.length; i += 2) { const j = (i + 2) % g.length; const ax = g[i], az = g[i + 1], bx = g[j], bz = g[j + 1]; const L2 = ((bx - ax) ** 2 + (bz - az) ** 2) || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2)); const px = ax + (bx - ax) * t, pz = az + (bz - az) * t; const dd = Math.hypot(px - x, pz - z); if (dd < best) { best = dd; q = [px, pz]; } } return q; };
+  const casa = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.85, map: fachada }), n);
+  const tejado = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.3 }), n);
+  const arboles = []; d.casas = [];
+  const nodoLibre = d.nodo.sitio;
+  d.predios.forEach((p, i) => { const [x, z, ang] = p; const fx = Math.sin(ang), fz = Math.cos(ang); const two = rnd() < 0.28; const h = two ? 5.8 : 3.1; const wid = 5.6 + rnd() * 1.6;
+    const cx = x - fx * 1.6, cz = z - fz * 1.6; const real = ED.length ? (edifEn(cx, cz) || edifEn(x - fx * 6, z - fz * 6)) : null; const libre = real || Math.hypot(cx - nodoLibre[0], cz - nodoLibre[1]) < 11;
+    if (real) { const q = bordeHacia(real, x, z); d.casas.push({ fx: q[0], fz: q[1], x: cx, z: cz, h: real.H, real: 1 }); }
+    const s = libre ? 0.001 : 1; dm.position.set(cx, h / 2, cz); dm.rotation.set(0, ang, 0); dm.scale.set(wid * s, h * s, 9 * s); dm.updateMatrix(); casa.setMatrixAt(i, dm.matrix);
+    cc.set(pal[Math.floor(rnd() * pal.length)]).convertSRGBToLinear(); casa.setColorAt(i, cc);
+    dm.position.set(cx, h + 0.12, cz); dm.scale.set((wid + 0.4) * s, 0.22 * s, 9.6 * s); dm.updateMatrix(); tejado.setMatrixAt(i, dm.matrix); cc.set(['#A3A8AB', '#979DA0', '#B0B4B6'][Math.floor(rnd() * 3)]).convertSRGBToLinear(); tejado.setColorAt(i, cc);
+    if (!libre && rnd() < 0.22) arboles.push([cx - fx * 8.5 + (rnd() - .5) * 3, cz - fz * 8.5 + (rnd() - .5) * 3, 0.8 + rnd() * 0.6]);
+    if (!real) d.casas.push({ fx: x + fx * 2.9, fz: z + fz * 2.9, x: cx, z: cz, h }); });
+  casa.castShadow = true; casa.receiveShadow = true; casa.userData.kind = 'casa'; casa.userData.town = d; pickables.push(casa); capas.casas.add(casa); capas.casas.add(tejado);
+  { const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.2, 1, 6), M('#6b5236'), arboles.length); const co = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M('#6f8f62', { roughness: 1, flatShading: true }), arboles.length);
+    arboles.forEach((a, k) => { dm.rotation.set(0, rnd() * 6, 0); dm.position.set(a[0], 2 * a[2], a[1]); dm.scale.set(1, 4 * a[2], 1); dm.updateMatrix(); tr.setMatrixAt(k, dm.matrix);
+      dm.position.set(a[0], 4.6 * a[2], a[1]); dm.scale.set(2.4 * a[2], 1.9 * a[2], 2.4 * a[2]); dm.updateMatrix(); co.setMatrixAt(k, dm.matrix); });
+    capas.casas.add(tr); capas.casas.add(co); }
+  // ---- barrios: nombre grande y zona aproximada ----
+  for (const b of d.barrios || []) { if (!b.p) continue;
+    const s = label2(b.nombre, 'Barrio', '#F2C14E', { size: 52, bg: 'rgba(60,44,8,.62)', color: '#ffffff', sub: '#f7e2a4' });
+    s.scale.set(0.034 * s.userData.aspect, 0.034, 1); s.position.set(b.p[0], 45, b.p[1]); s.userData.barrio = b; capas.barrios.add(s);
+    if (b.r) { const p = []; for (let i = 0; i < b.r.length; i += 2) { const j = (i + 2) % b.r.length; p.push(b.r[i], 0.5, b.r[i + 1], b.r[j], 0.5, b.r[j + 1]); }
+      const l = fatLines(p, '#F2C14E', 2.0, { op: 0.75 }); l.material.dashed = true; l.material.dashSize = 14; l.material.gapSize = 9; l.material.defines.USE_DASH = ''; l.material.needsUpdate = true; capas.barrios.add(l); } }
+  // ---- índice espacial de postes ----
+  const grid = new Map(); const gk = (x, z) => Math.floor(x / 25) + ',' + Math.floor(z / 25);
+  d.postes.forEach((p, i) => { const k = gk(p[0], p[1]); (grid.get(k) || grid.set(k, []).get(k)).push(i); });
+  const nearPole = (x, z) => { let b = 1e9; const gx = Math.floor(x / 25), gz = Math.floor(z / 25);
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const i of grid.get((gx + a) + ',' + (gz + c)) || []) { const dd = Math.hypot(d.postes[i][0] - x, d.postes[i][1] - z); if (dd < b) b = dd; } return b; };
+  // segmentos de cable indexados para orientar postes y crucetas
+  const sg = new Map(); for (const s of d.feeder.concat(d.dist)) for (let i = 0; i < s.g.length - 2; i += 2) { const q = [s.g[i], s.g[i + 1], s.g[i + 2], s.g[i + 3]]; const k = gk((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); (sg.get(k) || sg.set(k, []).get(k)).push(q); }
+  const angAt = (x, z) => { let best = 1e9, ang = 0; const gx = Math.floor(x / 25), gz = Math.floor(z / 25);
+    for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) for (const s of sg.get((gx + a) + ',' + (gz + c)) || []) { const L2 = ((s[2] - s[0]) ** 2 + (s[3] - s[1]) ** 2) || 1; const t = Math.max(0, Math.min(1, ((x - s[0]) * (s[2] - s[0]) + (z - s[1]) * (s[3] - s[1])) / L2));
+      const dd = Math.hypot(s[0] + (s[2] - s[0]) * t - x, s[1] + (s[3] - s[1]) * t - z); if (dd < best) { best = dd; ang = Math.atan2(s[3] - s[1], s[2] - s[0]); } } return ang; };
+  // ---- por fase: postes, cables, equipos, acometidas ----
+  const cierreG = new THREE.CylinderGeometry(0.2, 0.2, 0.7, 16); const napG = new THREE.BoxGeometry(0.42, 0.55, 0.18); const herrG = new THREE.BoxGeometry(0.16, 0.12, 0.12);
+  d.fases.forEach((F, fi) => { const G = capas.fases[fi], TG = capas.tec[fi];
+    const ps = d.postes.filter(p => p[3] === fi); const np = ps.length;
+    const poste = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.17, 10.2, 10), M('#bdb9ad', { roughness: 0.9 }), np);
+    const cruc = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.1, 0.1), M('#5c5f60'), np);
+    const herr = new THREE.InstancedMesh(herrG, M('#2a2d2f', { metalness: 0.6 }), np * 2);
+    ps.forEach((p, i) => { dm.position.set(p[0], 5.1, p[1]); dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); poste.setMatrixAt(i, dm.matrix);
+      const ang = angAt(p[0], p[1]); p.ang = ang; dm.position.set(p[0], 9.55, p[1]); dm.rotation.set(0, -ang + Math.PI / 2, 0); dm.updateMatrix(); cruc.setMatrixAt(i, dm.matrix);
+      dm.rotation.set(0, -ang, 0); dm.position.set(p[0], H.feeder, p[1]); dm.updateMatrix(); herr.setMatrixAt(2 * i, dm.matrix); dm.position.set(p[0], H.dist, p[1]); dm.updateMatrix(); herr.setMatrixAt(2 * i + 1, dm.matrix); });
+    poste.castShadow = true; poste.userData.kind = 'poste'; poste.userData.list = ps; pickables.push(poste); G.add(poste); G.add(cruc); G.add(herr);
+    // cables reales con catenaria (negro ADSS) y red de media tensión
+    function catenary(list, h, sag, offset, color) { const pos = [];
+      for (const s of list) { const gg = s.g; for (let i = 0; i < gg.length - 2; i += 2) { const x1 = gg[i], z1 = gg[i + 1], x2 = gg[i + 2], z2 = gg[i + 3]; const L = Math.hypot(x2 - x1, z2 - z1); if (L < 0.5) continue;
+        const ox = -(z2 - z1) / L * offset, oz = (x2 - x1) / L * offset; const nS = Math.max(1, Math.ceil(L / 3)); let px, py, pz;
+        for (let k = 0; k <= nS; k++) { const t = k / nS; const x = x1 + (x2 - x1) * t + ox, z = z1 + (z2 - z1) * t + oz; const dp = Math.min(20, nearPole(x - ox, z - oz)) / 20; const y = h - sag * dp * (2 - dp);
+          if (k) pos.push(px, py, pz, x, y, z); px = x; py = y; pz = z; } } }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color })); l.userData.real = 1; G.add(l); return pos; }
+    const fe = d.feeder.filter(s => s.f === fi), di = d.dist.filter(s => s.f === fi);
+    for (const off of [-0.95, 0, 0.95]) catenary(fe.concat(di), H.mt, 0.55, off, 0x2b2b2b);
+    catenary(fe, H.feeder, 0.35, 0, 0x0b0b0b); catenary(di, H.dist, 0.32, 0, 0x101010);
+    // capa técnica: líneas estandarizadas por tipo, a la altura del cable
+    addFat(TG, fe.reduce((a, s) => segsOf(s.g, H.feeder + 0.05, a), []), 'feeder', { order: 4 });
+    addFat(TG, di.reduce((a, s) => segsOf(s.g, H.dist + 0.05, a), []), 'dist', { order: 3 });
+    // cierres, mufas y NAP (en su poste, a su altura)
+    for (const c of d.cierres.filter(c => c.f === fi)) { const m = new THREE.Mesh(cierreG, M('#141618', { roughness: 0.4 })); m.rotation.z = Math.PI / 2; m.position.set(c.p[0], H.dist + 0.12, c.p[1] + 0.32); m.castShadow = true;
+      m.userData.info = { kind: 'cierre', o: c }; pickables.push(m); G.add(m);
+      const s = label2(c.id, 'Cierre 1:8 · PON ' + c.pon, NORMA.feeder.c, { size: 40, att: true }); s.scale.set(1.3 * s.userData.aspect, 1.3, 1); s.position.set(c.p[0], 13.2, c.p[1]); s.userData.lod = 260; s.material.depthTest = true; capas.etiquetas.add(s); }
+    for (const mf of d.mufas.filter(m => m.f === fi)) { const m = new THREE.Mesh(cierreG, M('#6c7378', { roughness: 0.4 })); m.rotation.z = Math.PI / 2; m.position.set(mf.p[0], H.feeder + 0.1, mf.p[1] + 0.32); m.userData.info = { kind: 'mufa', o: mf }; pickables.push(m); G.add(m); }
+    const naps = d.naps.map((n, i) => [n, i]).filter(([n]) => n.f === fi);
+    const napTex = tex(128, 160, (c, w, h) => { c.fillStyle = '#1d2226'; c.fillRect(0, 0, w, h); c.fillStyle = '#16A36B'; c.fillRect(0, 0, w, 26); c.fillStyle = '#fff'; c.font = '700 20px Arial'; c.fillText('NAP 1:8', 22, 20);
+      c.fillStyle = '#2d343a'; for (let k = 0; k < 8; k++) c.fillRect(12 + (k % 4) * 27, 96 + (k > 3) * 28, 20, 18); c.fillStyle = '#e9eef0'; c.font = '600 14px Arial'; c.fillText('FTTH', 44, 72); });
+    const napMat = new THREE.MeshStandardMaterial({ map: napTex, roughness: 0.5 });
+    for (const [nap, i] of naps) { const m = new THREE.Mesh(napG, napMat); m.position.set(nap.p[0], H.nap, nap.p[1] + 0.26); m.castShadow = true;
+      m.userData.info = { kind: 'nap', o: nap, i }; pickables.push(m); G.add(m); nap.mesh = m;
+      // marcador NAP visible desde el aire (pin verde) + código
+      const pin = label2(nap.id, `${nap.cl}/8 clientes · ${nap.hp} hogares`, NORMA.dist.c, { size: 38, att: true }); pin.scale.set(1.05 * pin.userData.aspect, 1.05, 1); pin.position.set(nap.p[0], 9.6, nap.p[1]); pin.userData.lod = 170; pin.material.depthTest = true; capas.etiquetas.add(pin); }
+    const napPts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(naps.flatMap(([n]) => [n.p[0], 12.5, n.p[1]]), 3)),
+      new THREE.PointsMaterial({ size: 17, sizeAttenuation: false, map: ICONO.nap(ETAPA_COL[d.codigo][fi]), transparent: true, alphaTest: 0.35, depthWrite: false }));
+    napPts.renderOrder = 8; NAP_PTS.push(napPts.material); napPts.userData.kind = 'napico'; napPts.userData.list = naps; napPts.userData.town = d; pickables.push(napPts); G.add(napPts);
+    const cis = d.cierres.filter(c => c.f === fi);
+    const ciePts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(cis.flatMap(c => [c.p[0], 13.5, c.p[1]]), 3)),
+      new THREE.PointsMaterial({ size: 19, sizeAttenuation: false, map: ICONO.cierre(), transparent: true, alphaTest: 0.35, depthWrite: false }));
+    ciePts.renderOrder = 9; NAP_PTS.push(ciePts.material); ciePts.userData.kind = 'cierreico'; ciePts.userData.list = cis; ciePts.userData.town = d; pickables.push(ciePts); G.add(ciePts);
+    // acometidas a clientes proyectados (desde la NAP, cruzando la calle si hace falta)
+    const dp = [], dpt = [], ros = [];
+    d.predios.forEach((p, i) => { if (!p[3] || p[7] !== fi) return; const nap = d.naps[p[4]]; const c = d.casas[i]; const x0 = nap.p[0], z0 = nap.p[1] + 0.26, y0 = H.nap - 0.25; const y1 = Math.min(2.7, c.h - 0.4);
+      const L = Math.hypot(c.fx - x0, c.fz - z0); const nS = Math.max(4, Math.ceil(L / 2.5)); let px = x0, py = y0, pz = z0;
+      for (let k = 1; k <= nS; k++) { const t = k / nS; const x = x0 + (c.fx - x0) * t, z = z0 + (c.fz - z0) * t; const y = y0 + (y1 - y0) * t - 0.55 * Math.sin(Math.PI * t) * Math.min(1, L / 25); dp.push(px, py, pz, x, y, z); px = x; py = y; pz = z; }
+      dpt.push(x0, y0, z0, c.fx, y1, c.fz); ros.push([c.fx, y1, c.fz, i]); });
+    const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); const dl = new THREE.LineSegments(dgeo, new THREE.LineBasicMaterial({ color: 0x1a1a1a })); dl.userData.real = 1; G.add(dl);
+    addFat(TG, dpt, 'drop', { order: 2, op: 0.9 });
+    const rosM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 0.3, 0.1), new THREE.MeshStandardMaterial({ color: '#f4f4f0' }), ros.length);
+    ros.forEach((r, k) => { dm.position.set(r[0], r[1], r[2]); dm.rotation.set(0, d.predios[r[3]][2], 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); rosM.setMatrixAt(k, dm.matrix); });
+    rosM.userData.kind = 'roseta'; rosM.userData.ros = ros; rosM.userData.town = d; pickables.push(rosM); G.add(rosM);
+  });
+  // ---- nodo (edificio, poste de llegada y ducto subterráneo) ----
+  const hb = d.nodo.sitio, np0 = d.nodo.p; const rot = -Math.atan2(d.nodo.huella[1][1] - d.nodo.huella[0][1], d.nodo.huella[1][0] - d.nodo.huella[0][0]);
+  const nb = box(capas.base, 4.3, 3.3, 3.8, hb[0], 1.65, hb[1], M('#e8ebe6'), { kind: 'nodo', town: d.codigo }); nb.rotation.y = rot;
+  box(capas.base, 4.6, 0.2, 4.1, hb[0], 3.4, hb[1], M('#0E8A79')).rotation.y = rot;
+  const ducto = []; ducto.push(np0[0], 0.3, np0[1], np0[0], -0.2, np0[1], np0[0], -0.2, np0[1], hb[0], -0.2, hb[1], hb[0], -0.2, hb[1], hb[0], 0.4, hb[1]); addFat(capas.base, ducto, 'feeder', { order: 7, depth: false, k: 0.9 });
+  addFat(capas.base, [np0[0], H.feeder, np0[1], np0[0], 0.3, np0[1]], 'feeder', { order: 7, k: 0.9 });
+  const sn = label2(NODO_INFO_T(d).nombre, NODO_INFO_T(d).id + ' · ' + (d.nodo.dir || ''), '#E5484D', { size: 50, att: true }); sn.scale.set(2.6 * sn.userData.aspect, 2.6, 1); sn.position.set(hb[0], 9, hb[1]); sn.userData.nodoSign = 1; capas.etiquetas.add(sn);
+  const snFar = label2(NODO_INFO_T(d).nombre, 'Nodo · ' + (d.barrioNodo || d.nombre), '#E5484D', { size: 50 }); snFar.scale.set(0.035 * snFar.userData.aspect, 0.035, 1); snFar.position.set(hb[0], 60, hb[1]); snFar.userData.far = 1; capas.etiquetas.add(snFar);
+  // trazado urbano visible desde la región (cuando la ciudad detallada está oculta)
+  { const p = []; for (const c of d.calles) if (['local', 'principal', 'troncal'].includes(c.c)) segsOf(c.g, 1, p);
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const l = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#f4efe2', transparent: true, opacity: 0.85 })); l.userData.trazado = d.codigo; region.add(l); d.trazado = l; }
+  TOWNS[d.codigo] = { d, g, capas }; return g;
+}
+function NODO_INFO_T(d) { return d.nodoInfo || { id: d.nodo.id, nombre: 'Nodo ' + d.nombre }; }
+// capas visibles según fase seleccionada y modo de vista
+const VIS = { fase: 99, tec: true, real: true, casas: true, barrios: true, nombres: true, etiquetas: true };
+function applyVis() { for (const k in TOWNS) { const c = TOWNS[k].capas;
+  c.fases.forEach((g, i) => { g.visible = i <= VIS.fase; g.children.forEach(o => { if (o.userData.real) o.visible = VIS.real && TOWNS[k].cerca !== false; }); });
+  c.tec.forEach((g, i) => g.visible = VIS.tec && i <= VIS.fase); c.casas.visible = VIS.casas; c.barrios.visible = VIS.barrios; c.nombres.visible = VIS.nombres; c.etiquetas.visible = VIS.etiquetas; } }
+function linearize(root) { root.traverse(o => { const ms = Array.isArray(o.material) ? o.material : [o.material];
+  for (const m of ms) if (m && m.color && !m.userData.lin && !m.isLineMaterial && !o.isSprite) { m.color.convertSRGBToLinear(); m.userData.lin = 1; } }); }
+
+// ===== 90_app.js =====
+// =====================================================================
+//            NAVEGACIÓN: mundo → región → ciudad → nodo
+// =====================================================================
+let mode = 'mundo';
+let tween = null;
+function goView(pos, tgt, instant, dur) { const from = { p: camera.position.clone(), t: controls.target.clone() };
+  if (instant || RM) { camera.position.set(...pos); controls.target.set(...tgt); controls.update(); return; }
+  const dist = from.p.distanceTo(new THREE.Vector3(...pos)); dur = dur || Math.min(3200, 900 + Math.log10(1 + dist) * 520);
+  tween = { from, to: { p: new THREE.Vector3(...pos), t: new THREE.Vector3(...tgt) }, t0: performance.now(), dur }; }
+const fmt = v => Math.round(v).toLocaleString('es-CO');
+const km = v => (v / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 });
+function fade(fn) { const f = $('fade'); if (RM) { fn(); return; } f.classList.add('on'); setTimeout(() => { fn(); requestAnimationFrame(() => f.classList.remove('on')); }, 380); }
+function crumbs() { const c = $('crumbs'); const t = curTown(); const h = camera.position.y;
+  const items = [['mundo', 'Mundo']]; if (mode !== 'mundo') items.push(['region', 'Urabá']);
+  if (mode === 'red' && h < 3500 && t) items.push(['town', t.d.nombre]); if (mode === 'nodo') items.push(['town', 'Carepa'], ['nodo', NODO_INFO.nombre]);
+  c.innerHTML = items.map(([k, n], i) => `<button data-k="${k}" ${i === items.length - 1 ? 'aria-current="page"' : ''}>${n}</button>`).join('<span aria-hidden="true">›</span>');
+  c.querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'mundo') toWorld(); else if (k === 'region') toRegion(); else if (k === 'town') toTown(mode === 'nodo' ? 'carepa' : curTown().d.codigo); }); }
+
+// ------------------------------- modos -------------------------------
+function showMode(m) { mode = m; $('card').hidden = true; gCtl.enabled = m === 'mundo'; controls.enabled = m !== 'mundo';
+  nodo.visible = m === 'nodo'; red.visible = m === 'red'; sun.castShadow = m === 'nodo';
+  scene.background.set(m === 'nodo' ? '#A9C6D8' : '#9fc0d6'); scene.fog = m === 'red' ? new THREE.Fog('#9fc0d6', 4000, 30000) : null;
+  controls.panSpeed = 1; controls.mouseButtons = m === 'red' ? { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE } : { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }; controls.touches = m === 'red' ? { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; controls.rotateSpeed = m === 'red' ? 0.9 : 0.8; controls.zoomSpeed = m === 'red' ? 1.8 : 1.1; controls.dampingFactor = m === 'red' ? 0.18 : 0.1;
+  renderer.setPixelRatio(Math.min(m === 'red' ? 1.25 : 2, devicePixelRatio || 1)); resize();
+  controls.minDistance = m === 'nodo' ? 0.15 : 3; controls.maxDistance = m === 'nodo' ? 60 : 90000; controls.screenSpacePanning = m !== 'red';
+  if (m === 'nodo') { camera.near = 0.05; camera.far = 3000; camera.updateProjectionMatrix(); }
+  $('legend').hidden = m !== 'red'; panel(); crumbs(); }
+function toWorld() { fade(() => { showMode('mundo'); gCam.position.copy(ll2v(URABA.lat, URABA.lon, RT + 900)); gCtl.update(); globeHome(); }); }
+function toRegion(fromGlobe) {
+  const go = () => { showMode('red'); const c = [1600, -7000];
+    if (fromGlobe) { goView([c[0], 70000, c[1] + 4000], [c[0], 0, c[1]], true); setTimeout(() => goView([c[0] - 9000, 17000, c[1] + 21000], [c[0], 0, c[1] - 800], false, 2600), 60); }
+    else goView([c[0] - 9000, 17000, c[1] + 21000], [c[0], 0, c[1] - 800]); };
+  if (mode === 'mundo') fade(go); else go(); }
+function intro() { gCtl.enabled = false; gFlyTo(URABA.lat, URABA.lon, 2600, 2600, () => gFlyTo(URABA.lat, URABA.lon, 160, 1500, () => toRegion(true))); $('side').querySelector('#go')?.setAttribute('disabled', ''); }
+function townView(code) { const t = TOWNS[code]; if (!t) return null; const [cx, cz] = t.d.centro; const w = Math.max(t.d.bb[2] - t.d.bb[0], t.d.bb[3] - t.d.bb[1]);
+  const off = 0; return [[cx - w * 0.3 - off, w * 0.5, cz + w * 0.66], [cx - off, 0, cz - w * 0.04]]; }
+function toTown(code) { const go = () => { if (mode !== 'red') showMode('red'); const v = townView(code); if (v) goView(v[0], v[1]); };
+  if (mode === 'nodo' || mode === 'mundo') fade(go); else go(); }
+function curTown() { const t = controls.target; let best = null, bd = 1e12;
+  for (const k in TOWNS) { const c = TOWNS[k].d.centro; const dd = Math.hypot(c[0] - t.x, c[1] - t.z); if (dd < bd) { bd = dd; best = TOWNS[k]; } } return best; }
+function toNodo(step) { fade(() => { showMode('nodo'); walls('corte'); const T = typeof NODO_TOUR !== 'undefined' ? NODO_TOUR : null;
+  const s = T && (T.find(x => x.id === step) || T[Math.min(T.length - 1, 5)]); if (s) tourGo(T.indexOf(s), true); else goView([0.85, 1.62, 3.15], [1.95, 1.05, 1.1], true); }); }
+let tourI = 0;
+function tourGo(i, instant) { const T = NODO_TOUR; tourI = (i + T.length) % T.length; const s = T[tourI]; goView(s.pos, s.tgt, instant); if (s.walls) { walls(s.walls); const w = $('o-walls'); if (w) w.value = s.walls; }
+  const b = $('tour'); if (b) { b.querySelector('h4').textContent = `${tourI + 1}. ${s.titulo}`; b.querySelector('p').textContent = s.texto; b.querySelector('.n').textContent = `${tourI + 1} / ${T.length}`; }
+  document.querySelectorAll('#steps button').forEach((x, k) => x.setAttribute('aria-pressed', k === tourI)); }
+function walls(v) { for (const m of shell.techo) m.visible = v !== 'corte'; for (const m of shell.frente.concat(shell.derecha)) m.visible = v !== 'corte';
+  for (const mt of wallMats) { mt.opacity = v === 'vidrio' ? 0.18 : 1; mt.transparent = v === 'vidrio'; mt.depthWrite = v !== 'vidrio'; mt.needsUpdate = true; }
+  if (v === 'vidrio') { for (const m of shell.frente.concat(shell.derecha)) m.visible = true; for (const m of shell.techo) m.visible = false; } }
+
+// ------------------------------- panel -------------------------------
+let lastPanel = '';
+function stat(v, s) { return `<div><b>${v}</b><span>${s}</span></div>`; }
+function phaseSum(d, upto) { let hp = 0, cl = 0, naps = 0, cie = 0, ruta = 0, post = 0; d.fases.forEach((f, i) => { if (i > upto) return; hp += f.hogares_pasados; cl += f.clientes_proyectados; naps += f.naps; cie += f.cierres; ruta += f.ruta_total_m; post += f.postes_aprox; }); return { hp, cl, naps, cie, ruta, post }; }
+const ETAPA = { carepa: { e: 'Fase 1 · ciudad inicial', sub: ['1A · Lanzamiento (hasta 500 clientes)', '1B · Carepa completa'] }, apartado: { e: 'Fase 2 · expansión', sub: ['2A · Primer anillo de Apartadó', '2B · Apartadó completo'] } };
+function panel(force) {
+  const s = $('side'); const h = camera.position.y; const t = curTown();
+  const key = mode === 'red' ? (h > 3500 ? 'region' : 'town:' + (t && t.d.codigo)) : mode; if (key === lastPanel && !force) return; lastPanel = key;
+  if (mode === 'mundo') { s.innerHTML = `<div><p class="lbl">Proyecto</p><h2>Internet prepago por fibra óptica hasta el hogar</h2><p class="txt">Red GPON para los estratos 1, 2 y 3 de Urabá, Antioquia. Arranca en Carepa y crece hacia Apartadó por la fibra troncal ya tendida.</p></div>
+      <ol class="etapas"><li><i style="background:#ff5a36"></i><div><b>Fase 1 · Carepa</b><span>Ciudad inicial: lanzamiento con 500 clientes y luego todo el casco urbano</span></div></li><li><i style="background:#37d0b8"></i><div><b>Fase 2 · Apartadó</b><span>Expansión por 15,2 km de troncal Carepa–Apartadó</span></div></li></ol>
+      <button class="cta" id="go">Ir a Urabá, Colombia</button><p class="hint">Arrastre el globo para girarlo.</p>`; $('go').onclick = intro; return; }
+  if (mode === 'nodo') { const T = typeof NODO_TOUR !== 'undefined' ? NODO_TOUR : [];
+    s.innerHTML = `<div><p class="lbl">${NODO_INFO.id}</p><h2>${NODO_INFO.nombre}</h2><p class="txt">${NODO_INFO.barrio ? 'Barrio ' + NODO_INFO.barrio + ' · ' : ''}${NODO_INFO.dir}</p></div>
+      <div id="tour" class="tour"><div class="row"><span class="n"></span><span><button id="t-prev" aria-label="Paso anterior">‹</button><button id="t-next" aria-label="Paso siguiente">›</button></span></div><h4></h4><p></p></div>
+      <div><p class="lbl">Recorrido</p><div class="views" id="steps">${T.map((x, i) => `<button data-i="${i}" aria-pressed="false">${i + 1}. ${x.titulo}</button>`).join('')}</div></div>
+      <div><p class="lbl">Muros y techo</p><select id="o-walls"><option value="corte" selected>Corte: sin techo ni muros del frente</option><option value="vidrio">Muros transparentes</option><option value="cerrado">Edificio cerrado</option></select></div>
+      <div class="opts"><label><input type="checkbox" id="o-fibra"> Resaltar el recorrido de la fibra</label><label><input type="checkbox" id="o-leds" ${RM ? '' : 'checked'}> LEDs de actividad</label></div>
+      <div class="stats">${stat('4,0 × 3,5 m', 'cuarto técnico')}${stat('42U', 'rack R1')}${stat('≈ 290 W', 'carga en 48 V DC')}${stat('≈ 14,9 h', 'de autonomía')}</div>
+      `;
+    $('o-walls').onchange = e => walls(e.target.value); $('o-fibra').onchange = e => { if (typeof nodoFibraResaltar === 'function') nodoFibraResaltar(e.target.checked); };
+    if (T.length) { $('t-prev').onclick = () => tourGo(tourI - 1); $('t-next').onclick = () => tourGo(tourI + 1); s.querySelectorAll('#steps button').forEach(b => b.onclick = () => tourGo(+b.dataset.i)); tourGo(tourI, true); }
+    else $('tour').hidden = true; return; }
+  if (key === 'region') { const C = TOWNS.carepa?.d, A = TOWNS.apartado?.d; const c1 = C ? phaseSum(C, 9) : null, a1 = A ? phaseSum(A, 9) : null;
+    s.innerHTML = `<div><p class="lbl">Región de Urabá · Antioquia</p><h2>Dos ciudades, una red</h2><p class="txt">Seleccione una ciudad para bajar a sus calles. La fibra troncal ya une los dos nodos por la vía Troncal.</p></div>
+      <button class="city" data-t="carepa"><i style="background:#ff5a36"></i><span><b>Carepa</b><em>${ETAPA.carepa.e}</em><small>${c1 ? fmt(c1.hp) + ' hogares pasados · ' + fmt(c1.naps) + ' cajas NAP' : 'cargando…'}</small></span></button>
+      <button class="city" data-t="apartado"><i style="background:#37d0b8"></i><span><b>Apartadó</b><em>${ETAPA.apartado.e}</em><small>${a1 ? fmt(a1.hp) + ' hogares pasados · ' + fmt(a1.naps) + ' cajas NAP' : 'cargando…'}</small></span></button>
+      <div class="stats">${stat(TRONCAL ? km(TRONCAL.largo) + ' km' : '15,2 km', 'troncal ya tendida')}${stat('2', 'nodos GPON')}</div>`;
+    s.querySelectorAll('.city').forEach(b => b.onclick = () => toTown(b.dataset.t)); return; }
+  // ciudad
+  const d = t.d; const E = ETAPA[d.codigo]; const ps = phaseSum(d, Math.min(VIS.fase, d.fases.length - 1));
+  s.innerHTML = `<div><p class="lbl">${E.e}</p><h2>${d.nombre}</h2><p class="txt">Nodo: <b>${(d.nodoInfo || {}).nombre || d.nodo.id}</b>${d.barrioNodo ? ' (barrio ' + d.barrioNodo + ')' : ''}</p></div>
+    <div><p class="lbl">Etapa de construcción</p><select id="o-fase">${d.fases.map((f, i) => `<option value="${i}">${E.sub[i]} (${f.id})</option>`).join('')}<option value="99">Todas las etapas</option></select></div>
+    <div class="stats">${stat(fmt(ps.hp), 'hogares pasados')}${stat(fmt(ps.cl), 'clientes proyectados')}${stat(fmt(ps.naps), 'cajas NAP')}${stat(fmt(ps.cie), 'cierres 1:8')}${stat(fmt(ps.post), 'postes')}${stat(km(ps.ruta) + ' km', 'de ruta de fibra')}</div>
+    <div><p class="lbl">Cajas NAP por etapa</p><div class="napEt">${d.fases.map((f, i) => `<span style="opacity:${i <= VIS.fase ? 1 : .4}"><i style="background:${ETAPA_COL[d.codigo][i]}"></i><b>${E.sub[i].split(' · ')[0]}</b> ${fmt(f.naps)} cajas · ${fmt(f.cierres)} cierres</span>`).join('')}</div></div>
+    <div><p class="lbl">Ir a</p><div class="views"><button data-v="gen">Vista general</button><button data-v="nodo">Sobre el nodo</button><button data-v="calle">A nivel de calle</button><button data-v="entrar">Entrar al nodo</button></div></div>
+    ${d.barrios && d.barrios.length ? `<div><p class="lbl">Barrios (${d.barrios.length})</p><select id="o-barrio"><option value="">Elegir un barrio…</option>${d.barrios.map((b, i) => `<option value="${i}">${b.nombre}</option>`).join('')}</select></div>` : ''}
+    <div class="opts"><p class="lbl" style="margin:0">Capas</p>
+      <label><input type="checkbox" id="o-tec" ${VIS.tec ? 'checked' : ''}> Red por colores (norma)</label><label><input type="checkbox" id="o-real" ${VIS.real ? 'checked' : ''}> Cables reales en el poste</label>
+      <label><input type="checkbox" id="o-barrios" ${VIS.barrios ? 'checked' : ''}> Barrios</label><label><input type="checkbox" id="o-nombres" ${VIS.nombres ? 'checked' : ''}> Nombres de calles</label>
+      <label><input type="checkbox" id="o-etq" ${VIS.etiquetas ? 'checked' : ''}> Códigos de cajas NAP y cierres</label><label><input type="checkbox" id="o-casas" ${VIS.casas ? 'checked' : ''}> Casas</label></div>`;
+  $('o-fase').value = String(VIS.fase > 50 ? 99 : VIS.fase); $('o-fase').onchange = e => { VIS.fase = +e.target.value; applyVis(); panel(true); };
+  for (const [id, k] of [['o-tec', 'tec'], ['o-real', 'real'], ['o-barrios', 'barrios'], ['o-nombres', 'nombres'], ['o-etq', 'etiquetas'], ['o-casas', 'casas']]) $(id).onchange = e => { VIS[k] = e.target.checked; applyVis(); };
+  s.querySelectorAll('.views button').forEach(b => b.onclick = () => { const v = b.dataset.v; const [x, z] = d.nodo.sitio;
+    if (v === 'gen') { const tv = townView(d.codigo); goView(tv[0], tv[1]); } else if (v === 'nodo') goView([x + 38, 34, z + 52], [x, 4, z]);
+    else if (v === 'calle') goView([x + 16, 1.7, z + 22], [x - 2, 6, z]); else if (d.codigo === 'carepa') toNodo('puerta'); else card(`<h3>${d.nodo.id}</h3><span class="k">Nodo de Apartadó · Fase 2</span><p>El nodo de Apartadó replica el diseño del nodo de Carepa con una OLT MA5800-X7. Su recorrido 3D por dentro está disponible para el nodo de Carepa.</p>`); });
+  const sb = $('o-barrio'); if (sb) sb.onchange = e => { const b = d.barrios[+e.target.value]; if (b) goView([b.p[0] + 160, 260, b.p[1] + 300], [b.p[0], 0, b.p[1]]); };
+}
+
+// ---------------------------- selección -----------------------------
+const ray = new THREE.Raycaster(); ray.params.Line.threshold = 1; const mouse = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  if (mode === 'mundo') { ray.setFromCamera(mouse, gCam); if (ray.intersectObject(globe)[0]) intro(); return; }
+  ray.setFromCamera(mouse, camera); ray.params.Points.threshold = Math.max(0.6, camera.position.distanceTo(controls.target) * 0.012);
+  const vis = pickables.filter(o => { let p = o; while (p) { if (!p.visible) return false; p = p.parent; } return true; });
+  const hit = ray.intersectObjects(vis, false)[0]; showInfo(hit); });
+function card(html) { const c = $('card'); c.innerHTML = '<button class="x" aria-label="Cerrar">×</button>' + html; c.hidden = false; c.querySelector('.x').onclick = () => c.hidden = true; return c; }
+function napCard(n, d) { return `<h3>${n.id}</h3><span class="k">Caja NAP 8 puertos · splitter 1:8</span><dl><dt>Ubicación</dt><dd>${n.dir}</dd><dt>Ciudad</dt><dd>${d.nombre}</dd><dt>Cierre</dt><dd>${n.c}</dd><dt>Hogares pasados</dt><dd>${n.hp}</dd><dt>Clientes proyectados</dt><dd>${n.cl} de 8</dd><dt>Fibra desde el nodo</dt><dd>${fmt(n.L)} m</dd><dt>Rx peor caso</dt><dd>${n.rx.toFixed(2)} dBm</dd><dt>Margen</dt><dd>${n.mg.toFixed(2)} dB</dd></dl>`; }
+function cierreCard(c) { return `<h3>${c.id}</h3><span class="k">Cierre de empalme con splitter 1:8</span><dl><dt>Ubicación</dt><dd>${c.dir}</dd><dt>Puerto PON</dt><dd>${c.pon}</dd><dt>Cable / hilo</dt><dd>${c.cable} · ${c.color} (${c.hilo})</dd><dt>Tubo</dt><dd>${c.tubo}</dd><dt>Distancia al nodo</dt><dd>${fmt(c.d)} m</dd><dt>Cajas NAP</dt><dd>${c.n}</dd></dl>`; }
+function showInfo(hit) {
+  if (!hit) { $('card').hidden = true; return; } const o = hit.object; const inf = o.userData.info; const d = o.userData.town || (curTown() || {}).d;
+  if (o.userData.kind === 'casa') { const p = d.predios[hit.instanceId]; const nap = d.naps[p[4]];
+    card(`<h3>${p[3] ? 'Cliente proyectado' : 'Predio pasado'}</h3><span class="k">Atendido por ${nap.id}</span><dl><dt>Caja NAP</dt><dd>${nap.id}</dd><dt>Ubicación de la caja</dt><dd>${nap.dir}</dd><dt>Etapa</dt><dd>${d.fases[p[7]].id}</dd><dt>Acometida</dt><dd>${p[5]} m</dd><dt>Rx estimada en la ONU</dt><dd>${p[6].toFixed(1)} dBm</dd></dl>${p[3] ? '<p>Drop G.657A2 con roseta óptica en la fachada y ONU Huawei reacondicionada con Wi-Fi doble banda.</p>' : ''}`); return; }
+  if (o.userData.kind === 'roseta') { const i = o.userData.ros[hit.instanceId][3]; const p = d.predios[i]; const nap = d.naps[p[4]];
+    card(`<h3>Roseta óptica del cliente</h3><span class="k">${nap.id} · ${nap.dir}</span><dl><dt>Drop</dt><dd>${p[5]} m</dd><dt>Rx en la ONU</dt><dd>${p[6].toFixed(1)} dBm</dd><dt>Conector</dt><dd>SC/APC rápido</dd></dl>`); return; }
+  if (o.userData.kind === 'poste') { const p = o.userData.list[hit.instanceId];
+    card(`<h3>${p[4]}</h3><span class="k">Poste ${p[2] === 'R' ? 'de retención' : 'de suspensión'}</span><dl><dt>Tipo</dt><dd>Concreto de 12 m del operador eléctrico</dd><dt>Herraje FTTH</dt><dd>${p[2] === 'R' ? 'Retención preformada' : 'Suspensión tipo J'}</dd><dt>Altura de los cables</dt><dd>feeder 7,7 m · distribución 7,35 m</dd><dt>Norma</dt><dd>andén norte/oriente</dd></dl>`); return; }
+  if (o.userData.kind === 'napico') { const [n] = o.userData.list[hit.instanceId]; card(napCard(n, d)); return; }
+  if (o.userData.kind === 'cierreico') { card(cierreCard(o.userData.list[hit.instanceId])); return; }
+  if (!inf) { $('card').hidden = true; return; }
+  if (inf.kind === 'ciudad') { toTown(inf.code); return; }
+  if (inf.kind === 'nap') { card(napCard(inf.o, d)); return; }
+  if (inf.kind === 'cierre') { card(cierreCard(inf.o)); return; }
+  if (inf.kind === 'mufa') { card(`<h3>${inf.o.id}</h3><span class="k">Mufa de derivación del feeder</span><dl><dt>Ubicación</dt><dd>${inf.o.dir}</dd><dt>Tipo</dt><dd>Domo IP68, 48–96 fusiones</dd></dl>`); return; }
+  if (inf.kind === 'nodo') { const T = TOWNS[inf.town].d; const ni = T.nodoInfo || { nombre: T.nodo.id, id: T.nodo.id };
+    const c = card(`<h3>${ni.nombre}</h3><span class="k">${ni.id} · ${T.nodo.dir}</span><p>Cuarto técnico de 4,0 × 3,5 m. La fibra llega por el poste de la esquina, baja por un tubo galvanizado y entra por un ducto subterráneo hasta la bandeja y el ODF.</p>${inf.town === 'carepa' ? '<button class="go" id="enter">Entrar al nodo</button>' : ''}`);
+    const b = c.querySelector('#enter'); if (b) b.onclick = () => toNodo('puerta'); return; }
+  card(`<h3>${inf.t}</h3>${inf.n ? `<span class="k">${inf.n}</span>` : ''}<p>${inf.d}</p>`);
+}
+
+// ------------------------------- bucle -------------------------------
+function resize() { const w = stage.clientWidth || innerWidth, h = stage.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); gCam.aspect = w / h; gCam.updateProjectionMatrix(); for (const m of lineMats) m.resolution.set(w, h); }
+addEventListener('resize', resize); resize(); if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+let lastUi = 0; const PULSE = [];
+function loop(t) { requestAnimationFrame(loop); if (pausa3d) return;
+  if (mode === 'mundo') { gStep(t); if (!gFly) { gCtl.update(); if (!RM && gCtl.enabled) globe.rotation.y += 0.0006; }
+    gMarks.rotation.y = globe.rotation.y; { const v = ll2v(URABA.lat, URABA.lon).applyAxisAngle(new THREE.Vector3(0, 1, 0), globe.rotation.y).normalize(); const face = v.dot(gCam.position.clone().normalize()) > 0.15; gMarks.visible = face; } gMarks.traverse(o => { if (o.userData.pulse) { const k = 1 + 0.25 * Math.sin(t / 300); o.scale.set(k, k, k); } });
+    renderer.render(gScene, gCam); return; }
+  if (tween) { const k = Math.min(1, (t - tween.t0) / tween.dur); const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camera.position.lerpVectors(tween.from.p, tween.to.p, e); controls.target.lerpVectors(tween.from.t, tween.to.t, e); if (k >= 1) tween = null; }
+  if (mode === 'nodo') { const on = !RM && $('o-leds')?.checked; for (const l of leds) l.m.visible = on ? Math.sin(t / 1000 * 6.28 * l.rate * 3 + l.ph) > -0.3 : true; }
+  if (mode === 'red') { const dist = camera.position.distanceTo(controls.target); const hgt = Math.max(1, camera.position.y);
+    const nr = Math.max(0.3, Math.min(dist, hgt) * 0.004), fr = Math.max(25000, dist * 30); if (Math.abs(camera.near - nr) / nr > 0.2 || camera.far !== fr) { camera.near = nr; camera.far = fr; camera.updateProjectionMatrix(); }
+    scene.fog.near = Math.max(2500, dist * 2.2); scene.fog.far = Math.max(16000, dist * 9);
+    if (t - lastUi > 250) { lastUi = t; const high = hgt > 3500;
+      region.traverse(o => { if (o.userData.regLabel) o.visible = high || o.userData.info; if (o.userData.pulse) o.visible = high; });
+      for (const h of HLAB) h.o.visible = hgt >= h.hmin && hgt <= h.hmax;
+      for (const s of townPins) s.visible = high; const ps = hgt > 2500 ? 11 : hgt > 900 ? 14 : 18; for (const m of NAP_PTS) m.size = m.map === ICONO.cierre() ? ps + 2 : ps;
+      for (const k in TOWNS) { const T = TOWNS[k]; const dc = Math.hypot(T.d.centro[0] - camera.position.x, T.d.centro[1] - camera.position.z); const near = dc < 9000 && hgt < 9000;
+        T.g.visible = near; if (T.d.trazado) T.d.trazado.visible = !near || hgt > 4000; if (!near) continue; T.capas.casas.visible = VIS.casas && hgt < 6000; const cerca = hgt < 320; if (T.cerca !== cerca) { T.cerca = cerca; T.capas.fases.forEach(g => g.children.forEach(o => { if (o.userData.real) o.visible = VIS.real && cerca; })); }
+        T.capas.barrios.children.forEach(o => { if (o.isSprite) o.visible = hgt > 60; });
+        for (const s of T.capas.etiquetas.children) { if (s.userData.far) s.visible = hgt > 450; else if (s.userData.lod) s.visible = camera.position.distanceTo(s.position) < s.userData.lod; else if (s.userData.nodoSign) s.visible = hgt <= 450; } }
+      panel(); crumbs(); }
+    for (const o of PULSE) if (o.visible) { const k = 1 + 0.18 * Math.sin(t / 320); o.scale.set(k, k, k); } }
+  controls.update(); renderer.render(scene, camera); }
+
+// ------------------------------- carga -------------------------------
+let TRONCAL = null;
+const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+buildNode(); linearize(nodo); showMode('mundo'); globeHome(true); $('load').hidden = true; requestAnimationFrame(loop);
+getJSON('mundo.json').then(buildGlobe).catch(() => buildGlobe(null));
+Promise.all([getJSON('region.json').catch(() => null), getJSON('troncal3d.json').catch(() => null), getJSON('vias_uraba.json').catch(() => null)]).then(([Rg, tr, V]) => { TRONCAL = tr; buildRegion(Rg, tr, V); linearize(region);
+  townPin('carepa', 0, 0, 'Carepa', 'Fase 1 · ciudad inicial', '#ff5a36');
+  return Promise.all([getJSON('carepa3d.json'), getJSON('edificios_carepa.json').catch(() => null)]); }).then(([d, e]) => { d.edif = e && e.edificios; prepTown(d); buildTown(d); linearize(TOWNS.carepa.g); applyVis(); TOWNS.carepa.g.visible = false;
+  if (typeof nodoActualizarNombre === 'function') nodoActualizarNombre(); if (mode === 'nodo') panel(true);
+  return Promise.all([getJSON('apartado3d.json'), getJSON('edificios_apartado.json').catch(() => null)]); }).then(([d, e]) => { d.edif = e && e.edificios; const c = d.predios.reduce((a, p) => [a[0] + p[0], a[1] + p[1]], [0, 0]).map(v => v / d.predios.length);
+  townPin('apartado', c[0], c[1], 'Apartadó', 'Fase 2 · expansión', '#37d0b8'); prepTown(d); buildTown(d); linearize(TOWNS.apartado.g); applyVis(); TOWNS.apartado.g.visible = false; panel(true); })
+  .catch(e => console.error(e)).finally(() => { const h = location.hash.slice(1); if (h === 'nodo') toNodo('puerta'); else if (h === 'carepa' || h === 'apartado') { showMode('red'); toTown(h); } else if (h === 'region') toRegion(); });
+window.__v = { TOWNS, region, camera, controls, toTown, toNodo, toRegion, goView, VIS, applyVis, get mode() { return mode; }, get tween() { return tween; } };
+function prepTown(d) { // nombre del nodo según el barrio
+  if (d.nodoBarrio) { d.barrioNodo = d.nodoBarrio.nombre; d.nodoInfo = { id: d.nodoBarrio.id, nombre: d.nodoBarrio.nodo, barrio: d.nodoBarrio.nombre }; }
+  if (d.codigo === 'carepa' && d.nodoInfo) Object.assign(NODO_INFO, d.nodoInfo, { dir: d.nodo.dir }); }
+
+// ---------------- modo de visualización: 3D o mapa 2D en el mismo enlace ----------------
+var pausa3d = false;
+function vistaActual() { if (mode === 'red') { const c = curTown(); if (c && c.d && controls.object.position.y < 9000) return c.d.codigo; return 'region'; } if (mode === 'nodo') return 'carepa'; return 'mundo'; }
+function modo2d(on, vista) { const f = $('map2d');
+  document.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === '2d') === on)));
+  document.body.classList.toggle('m2d', on); pausa3d = on;
+  if (on) { const v = vista || vistaActual(); if (!f.src) f.src = 'mapa2d.html#' + v; else try { f.contentWindow.location.hash = v; } catch (e) { f.src = 'mapa2d.html#' + v; } f.hidden = false; }
+  else f.hidden = true;
+  if (location.hash !== (on ? '#mapa2d' : '')) { if (on) history.replaceState(null, '', '#mapa2d'); else if (location.hash === '#mapa2d') history.replaceState(null, '', location.pathname + location.search); } }
+let vista2d = null;
+document.querySelectorAll('.modos button').forEach(b => b.onclick = () => { const on = b.dataset.m === '2d';
+  if (!on && document.body.classList.contains('m2d')) { modo2d(false); if (vista2d === 'region') toRegion(); else if (vista2d === 'mundo') { if (mode !== 'mundo') toWorld(); } else if (vista2d && TOWNS[vista2d]) { showMode('red'); toTown(vista2d); } }
+  else if (on) modo2d(true); });
+addEventListener('message', e => { const m = e.data || {}; if (m.vista2d) vista2d = m.vista2d;
+  if (m.ir3d === 'nodo') { modo2d(false); toNodo('puerta'); } });
+if (location.hash === '#mapa2d') modo2d(true, 'carepa');
+})();
+</script>
