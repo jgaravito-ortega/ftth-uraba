@@ -105,6 +105,8 @@ body.m2d .bar,body.m2d .side,body.m2d .legend,body.m2d .help,body.m2d .card,body
 .entrar{position:fixed;z-index:8;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);font:700 20px var(--body);border:0;border-radius:999px;padding:16px 30px;background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer}
 .entrar:hover{filter:brightness(1.08)} .entrar:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (min-width:761px){.entrar{left:calc(var(--sw) + (100% - var(--sw)) / 2)}}
+.ghint{position:fixed;z-index:8;left:50%;top:80px;transform:translateX(-50%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+@media (min-width:761px){.ghint{left:calc(var(--sw) + (100% - var(--sw)) / 2)}}
 </style>
 
 <div id="stage"></div>
@@ -122,6 +124,7 @@ body.m2d .bar,body.m2d .side,body.m2d .legend,body.m2d .help,body.m2d .card,body
   <span><i class="pt" style="background:#16A36B"></i><i class="pt" style="background:#8E44D6;margin-left:-4px"></i>Caja NAP 1:8 (color de su etapa)</span><span><i class="pt" style="background:#2F7FF0;border-radius:50%;transform:none"></i>Cierre 1:8</span>
   <span><i style="background:#F2C14E;height:2px"></i>Barrio (zona aproximada)</span></div>
 <div id="fade"></div>
+<div class="ghint" id="gHint" hidden>Nuestra red está en <b>Urabá</b>: acérquese al punto rojo o use el botón</div>
 <button type="button" class="entrar" id="entrar" hidden>Ver la red en Urabá <span aria-hidden="true">→</span></button>
 <div class="modos" role="group" aria-label="Modo de visualización">
   <button type="button" data-m="3d" aria-pressed="true">Vista 3D</button>
@@ -261,7 +264,7 @@ const RT = 6371;                       // radio de la Tierra en km (unidades del
 const gScene = new THREE.Scene();
 const gCam = new THREE.PerspectiveCamera(40, 1, 10, 200000);
 const gCtl = new THREE.OrbitControls(gCam, renderer.domElement);
-gCtl.enableDamping = true; gCtl.dampingFactor = 0.07; gCtl.enablePan = false; gCtl.minDistance = RT + 400; gCtl.maxDistance = RT * 5; gCtl.rotateSpeed = 0.45; gCtl.enabled = false;
+gCtl.enableDamping = true; gCtl.dampingFactor = 0.07; gCtl.enablePan = false; gCtl.minDistance = RT + 150; gCtl.maxDistance = RT * 5; gCtl.rotateSpeed = 0.45; gCtl.enabled = false;
 gScene.add(new THREE.AmbientLight(0xffffff, 0.32));
 const gSun = new THREE.DirectionalLight(0xffffff, 1.05); gSun.position.set(-30000, 12000, 26000); gScene.add(gSun);
 const URABA = { lat: 7.82, lon: -76.64 };
@@ -980,7 +983,7 @@ function crumbs() { const c = $('crumbs'); const t = curTown(); const h = camera
   c.querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'mundo') toWorld(); else if (k === 'region') toRegion(); else if (k === 'town') toTown(mode === 'nodo' ? 'carepa' : curTown().d.codigo); }); }
 
 // ------------------------------- modos -------------------------------
-function showMode(m) { mode = m; $('card').hidden = true; $('entrar').hidden = m !== 'mundo'; gCtl.enabled = m === 'mundo'; controls.enabled = m !== 'mundo';
+function showMode(m) { mode = m; $('card').hidden = true; $('entrar').hidden = m !== 'mundo'; if (m !== 'mundo') $('gHint').hidden = true; gCtl.enabled = m === 'mundo'; controls.enabled = m !== 'mundo';
   nodo.visible = m === 'nodo'; red.visible = m === 'red'; sun.castShadow = m === 'nodo';
   scene.background.set(m === 'nodo' ? '#A9C6D8' : '#9fc0d6'); scene.fog = m === 'red' ? new THREE.Fog('#9fc0d6', 4000, 30000) : null;
   controls.panSpeed = 1; controls.mouseButtons = m === 'red' ? { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE } : { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }; controls.touches = m === 'red' ? { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; controls.rotateSpeed = m === 'red' ? 0.9 : 0.8; controls.zoomSpeed = m === 'red' ? 1.8 : 1.1; controls.dampingFactor = m === 'red' ? 0.18 : 0.1;
@@ -994,7 +997,7 @@ function toRegion(fromGlobe) {
     if (fromGlobe) { goView([c[0], 70000, c[1] + 4000], [c[0], 0, c[1]], true); setTimeout(() => goView([c[0] - 9000, 17000, c[1] + 21000], [c[0], 0, c[1] - 800], false, 2600), 60); }
     else goView([c[0] - 9000, 17000, c[1] + 21000], [c[0], 0, c[1] - 800]); };
   if (mode === 'mundo') fade(go); else go(); }
-function intro() { $('entrar').hidden = true; gCtl.enabled = false; gFlyTo(URABA.lat, URABA.lon, 2600, 2600, () => gFlyTo(URABA.lat, URABA.lon, 160, 1500, () => toRegion(true))); $('side').querySelector('#go')?.setAttribute('disabled', ''); }
+function intro() { $('entrar').hidden = true; if ($('gHint')) $('gHint').hidden = true; gCtl.enabled = false; gFlyTo(URABA.lat, URABA.lon, 2600, 2600, () => gFlyTo(URABA.lat, URABA.lon, 160, 1500, () => toRegion(true))); $('side').querySelector('#go')?.setAttribute('disabled', ''); }
 function townView(code) { const t = TOWNS[code]; if (!t) return null; const [cx, cz] = t.d.centro; const w = Math.max(t.d.bb[2] - t.d.bb[0], t.d.bb[3] - t.d.bb[1]);
   const off = 0; return [[cx - w * 0.3 - off, w * 0.5, cz + w * 0.66], [cx - off, 0, cz - w * 0.04]]; }
 function toTown(code) { const go = () => { if (mode !== 'red') showMode('red'); const v = townView(code); if (v) goView(v[0], v[1]); };
@@ -1097,13 +1100,18 @@ function resize() { const w = stage.clientWidth || innerWidth, h = stage.clientH
 addEventListener('resize', resize); resize(); if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
 let lastUi = 0; const PULSE = [];
 function loop(t) { requestAnimationFrame(loop); if (pausa3d) return;
-  if (mode === 'mundo') { gStep(t); if (!gFly) gCtl.update();
+  if (mode === 'mundo') { gStep(t); if (!gFly) { gCtl.update();
+      // acercamiento continuo: al bajar con la rueda sobre Urabá se entra solo a la red (misma animación del botón)
+      if (gCtl.enabled) { const alt = gCam.position.length() - RT; const u = ll2v(URABA.lat, URABA.lon).applyAxisAngle(new THREE.Vector3(0, 1, 0), globe.rotation.y).normalize();
+        const ang = gCam.position.clone().normalize().angleTo(u); const hint = $('gHint');
+        if (alt < 1100 && ang < 0.16) intro(); else if (hint) hint.hidden = !(alt < 2200 && ang >= 0.16); } }
     gMarks.rotation.y = globe.rotation.y; { const v = ll2v(URABA.lat, URABA.lon).applyAxisAngle(new THREE.Vector3(0, 1, 0), globe.rotation.y).normalize(); const face = v.dot(gCam.position.clone().normalize()) > 0.15; gMarks.visible = face; } gMarks.traverse(o => { if (o.userData.pulse) { const k = 1 + 0.25 * Math.sin(t / 300); o.scale.set(k, k, k); } });
     renderer.render(gScene, gCam); return; }
   if (tween) { const k = Math.min(1, (t - tween.t0) / tween.dur); const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     camera.position.lerpVectors(tween.from.p, tween.to.p, e); controls.target.lerpVectors(tween.from.t, tween.to.t, e); if (k >= 1) tween = null; }
   if (mode === 'nodo') { const on = !RM && $('o-leds')?.checked; for (const l of leds) l.m.visible = on ? Math.sin(t / 1000 * 6.28 * l.rate * 3 + l.ph) > -0.3 : true; }
   if (mode === 'red') { const dist = camera.position.distanceTo(controls.target); const hgt = Math.max(1, camera.position.y);
+    if (!tween && !saliendo && dist > 84000) { saliendo = true; toWorld(); setTimeout(() => saliendo = false, 2500); }   // alejarse mucho = volver al planeta
     const nr = Math.max(0.3, Math.min(dist, hgt) * 0.02), fr = Math.max(25000, dist * 14); if (Math.abs(camera.near - nr) / nr > 0.2 || camera.far !== fr) { camera.near = nr; camera.far = fr; camera.updateProjectionMatrix(); }
     scene.fog.near = Math.max(2500, dist * 2.2); scene.fog.far = Math.max(16000, dist * 9);
     if (t - lastUi > 250) { lastUi = t; const high = hgt > 3500;
@@ -1169,5 +1177,6 @@ function declutter() { const W = renderer.domElement.clientWidth, H = renderer.d
   for (const e of L) { const m = 3; if (ok.some(q => e.x0 < q.x1 + m && e.x1 > q.x0 - m && e.y0 < q.y1 + m && e.y1 > q.y0 - m)) { e.s.visible = false; if (!(e.s.userData.regLabel || hlOf.has(e.s) || e.prio === 30 || e.prio === 85)) DC_HID.push(e.s); } else ok.push(e); } }
 const DC_HID = [];
 $('entrar').onclick = intro;
+var saliendo = false;
 })();
 </script>
