@@ -721,14 +721,16 @@ const ICONO = { _c: {},
 // ------------------------------- región -------------------------------
 const region = new THREE.Group(); red.add(region);
 function buildRegion(Rg, troncal, V) {
-  const landM = M('#6f8f4e', { roughness: 1 });
-  const g0 = new THREE.Mesh(new THREE.PlaneGeometry(400000, 400000), landM); g0.rotation.x = -Math.PI / 2; g0.position.y = -0.8; region.add(g0);
+  // capas del suelo: sin pelea de profundidad (z-fighting) — se pintan primero, en orden fijo, y no escriben profundidad
+  const GM = (color, ord, o = {}) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 1, metalness: 0, depthWrite: false, depthTest: false }, o)); m.userData.ord = ord; return m; };
+  const landM = GM('#6f8f4e', -20);
+  const g0 = new THREE.Mesh(new THREE.PlaneGeometry(400000, 400000), landM); g0.rotation.x = -Math.PI / 2; g0.position.y = -0.8; g0.renderOrder = -20; region.add(g0);
   const poly = (r, y, mat) => { const sh = new THREE.Shape(); for (let i = 0; i < r.length; i += 2) i ? sh.lineTo(r[i], -r[i + 1]) : sh.moveTo(r[i], -r[i + 1]);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat); m.rotation.x = -Math.PI / 2; m.position.y = y; region.add(m); return m; };
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat); m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = mat.userData.ord || -15; region.add(m); return m; };
   if (Rg) {
-    const seaM = M('#2a6f97', { roughness: 0.35, metalness: 0.1 }); for (const r of Rg.mar || []) poly(r, -0.7, seaM); for (const r of Rg.islas || []) poly(r, -0.65, landM);
-    const cm = M('#5a8a3c', { roughness: 1 }); for (const r of Rg.cultivos || []) poly(r, -0.6, cm);
-    const am = M('#4f8fc0', { roughness: 0.4 }); for (const r of Rg.agua || []) poly(r, -0.55, am);
+    const seaM = GM('#2a6f97', -19, { roughness: 0.35, metalness: 0.1 }); for (const r of Rg.mar || []) poly(r, -0.7, seaM); const islaM = GM('#6f8f4e', -18); for (const r of Rg.islas || []) poly(r, -0.65, islaM);
+    const cm = GM('#5a8a3c', -17); for (const r of Rg.cultivos || []) poly(r, -0.6, cm);
+    const am = GM('#4f8fc0', -16, { roughness: 0.4 }); for (const r of Rg.agua || []) poly(r, -0.55, am);
     { const p = []; for (const r of Rg.rios || []) segsOf(r.g, -0.3, p); region.add(fatLines(p, '#4f9fd6', 1.8)); }
     { const p = []; for (const r of Rg.costa || []) segsOf(r.g || r, -0.3, p); if (p.length) region.add(fatLines(p, '#cfe6f2', 1.4, { op: 0.8 })); }
     if (!V) { const p = []; for (const r of Rg.vias || []) segsOf(r.g, -0.25, p); const l = fatLines(p, '#f3e3b0', 2.2); region.add(l); }
@@ -746,6 +748,8 @@ function buildRegion(Rg, troncal, V) {
     const mid = troncal.g.length / 2 | 0; const s = label2('Fibra troncal tendida', `${(troncal.largo / 1000).toFixed(1).replace('.', ',')} km · ADSS 48 hilos por la Troncal`, NORMA.troncal.c, { size: 46 });
     s.scale.set(0.03 * s.userData.aspect, 0.03, 1); s.center.set(-0.05, 0.5); s.position.set(troncal.g[mid & ~1] + 250, 200, troncal.g[(mid & ~1) + 1]); s.userData.regLabel = 1; region.add(s); }
 }
+// material de suelo: se pinta antes que todo (renderOrder negativo) y no compite por profundidad → sin parpadeo
+function SUELO(color, o) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 1, metalness: 0, depthTest: false, depthWrite: false }, o)); }
 // ---- mapa vial completo del Eje Bananero (OSM) y marcos de cobertura de nuestra red ----
 const HLAB = [];   // etiquetas que se muestran según la altura de la cámara: {o, hmin, hmax}
 function buildVias(V) {
@@ -782,7 +786,7 @@ function buildTown(d) {
   // extensión de la ciudad
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of d.predios) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
   d.bb = [x0, z0, x1, z1]; d.centro = [(x0 + x1) / 2, (z0 + z1) / 2];
-  const urb = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 500, z1 - z0 + 500), M('#76905a', { roughness: 1 })); urb.rotation.x = -Math.PI / 2; urb.position.set(d.centro[0], -0.1, d.centro[1]); urb.receiveShadow = true; capas.base.add(urb);
+  const urb = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 500, z1 - z0 + 500), SUELO('#76905a', {})); urb.renderOrder = -14; urb.rotation.x = -Math.PI / 2; urb.position.set(d.centro[0], -0.1, d.centro[1]); urb.receiveShadow = true; capas.base.add(urb);
   // ---- vías: andén + calzada + línea central ----
   const W = { troncal: 12, principal: 9, local: 7, sendero: 2, rio: 18, agua: 4 };
   const buckets = {}; const add = (key, x1, z1, x2, z2, w, y, ext = 0.35) => { const b = buckets[key] || (buckets[key] = { p: [], i: [] }); const L = Math.hypot(x2 - x1, z2 - z1) || 1;
@@ -791,7 +795,7 @@ function buildTown(d) {
   const linea = [];
   for (const c of d.calles) {
     if (c.c === 'parque') { const sh = new THREE.Shape(); for (let i = 0; i < c.g.length; i += 2) i ? sh.lineTo(c.g[i], -c.g[i + 1]) : sh.moveTo(c.g[i], -c.g[i + 1]);
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), M('#7fae5b', { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; capas.base.add(m); continue; }
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), SUELO('#7fae5b', {})); m.renderOrder = -12; m.rotation.x = -Math.PI / 2; m.position.y = 0.012; capas.base.add(m); continue; }
     const w = W[c.c] || 6; const agua = c.c === 'rio' || c.c === 'agua';
     for (let i = 0; i < c.g.length - 2; i += 2) { const a = [c.g[i], c.g[i + 1], c.g[i + 2], c.g[i + 3]];
       if (agua) add('agua', ...a, w, 0.02); else if (c.c === 'sendero') add('sendero', ...a, w, 0.03);
@@ -800,8 +804,8 @@ function buildTown(d) {
           linea.push(a[0] + (a[2] - a[0]) * t0, 0.06, a[1] + (a[3] - a[1]) * t0, a[0] + (a[2] - a[0]) * t1, 0.06, a[1] + (a[3] - a[1]) * t1); } } } } }
   const col = { via: '#3d4144', agua: '#5d8fb8', sendero: '#a89f86', anden: '#b9b5aa' };
   for (const k in buckets) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(buckets[k].p, 3)); geo.setIndex(buckets[k].i); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, M(col[k], { roughness: k === 'agua' ? 0.3 : 0.95, side: THREE.DoubleSide })); m.receiveShadow = true; capas.base.add(m); }
-  if (linea.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(linea, 3)); capas.base.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#f1d36b' }))); }
+    const m = new THREE.Mesh(geo, SUELO(col[k], { roughness: k === 'agua' ? 0.3 : 0.95, side: THREE.DoubleSide })); m.renderOrder = { agua: -13, anden: -11, sendero: -10, via: -9 }[k] || -10; m.receiveShadow = true; capas.base.add(m); }
+  if (linea.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(linea, 3)); const lm = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#f1d36b', depthTest: false, depthWrite: false })); lm.renderOrder = -8; capas.base.add(lm); }
   // ---- nombres de calles pintados en la vía ----
   const seen = {};
   for (const c of d.calles) { if (!c.n || !['local', 'principal', 'troncal'].includes(c.c)) continue;
@@ -1095,7 +1099,7 @@ function loop(t) { requestAnimationFrame(loop); if (pausa3d) return;
     camera.position.lerpVectors(tween.from.p, tween.to.p, e); controls.target.lerpVectors(tween.from.t, tween.to.t, e); if (k >= 1) tween = null; }
   if (mode === 'nodo') { const on = !RM && $('o-leds')?.checked; for (const l of leds) l.m.visible = on ? Math.sin(t / 1000 * 6.28 * l.rate * 3 + l.ph) > -0.3 : true; }
   if (mode === 'red') { const dist = camera.position.distanceTo(controls.target); const hgt = Math.max(1, camera.position.y);
-    const nr = Math.max(0.3, Math.min(dist, hgt) * 0.004), fr = Math.max(25000, dist * 30); if (Math.abs(camera.near - nr) / nr > 0.2 || camera.far !== fr) { camera.near = nr; camera.far = fr; camera.updateProjectionMatrix(); }
+    const nr = Math.max(0.3, Math.min(dist, hgt) * 0.02), fr = Math.max(25000, dist * 14); if (Math.abs(camera.near - nr) / nr > 0.2 || camera.far !== fr) { camera.near = nr; camera.far = fr; camera.updateProjectionMatrix(); }
     scene.fog.near = Math.max(2500, dist * 2.2); scene.fog.far = Math.max(16000, dist * 9);
     if (t - lastUi > 250) { lastUi = t; const high = hgt > 3500;
       region.traverse(o => { if (o.userData.regLabel) o.visible = high || o.userData.info; if (o.userData.pulse) o.visible = high; });
